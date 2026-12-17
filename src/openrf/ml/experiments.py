@@ -173,7 +173,12 @@ def exp001_modulation_classification(data_dir: Path, out: Path = EXPERIMENTS_DIR
     }
     md = "\n\n".join(
         [
-            f"Split (grouped by recording): `{s.describe()}`",
+            "Split by recording: "
+            + ", ".join(
+                f"{k} {v['recordings']} recordings / {v['windows']} windows"
+                for k, v in s.describe().items()
+            )
+            + ".",
             md_table(["model", "val acc", "test acc", "test macro-F1"], rows),
             f"Selected on validation: **{best}**. Window-level test accuracy "
             f"{metrics[best]['test_accuracy']:.3f} (95% CI {ci[0]:.3f}–{ci[1]:.3f}, "

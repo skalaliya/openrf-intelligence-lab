@@ -7,8 +7,8 @@
       "seed": 0,
       "acc_random": 0.9959812458137978,
       "acc_grouped": 0.9112903225806451,
-      "mae_random": 0.09047761219022664,
-      "mae_grouped": 0.736503713037633,
+      "mae_random": 0.0904776121902266,
+      "mae_grouped": 0.7365037130376331,
       "test_recordings_also_in_train_random": 1.0
     },
     {
@@ -23,7 +23,7 @@
       "seed": 2,
       "acc_random": 0.9963308872581721,
       "acc_grouped": 0.8655913978494624,
-      "mae_random": 0.0873532521681182,
+      "mae_random": 0.08735325216811823,
       "mae_grouped": 0.9364428595430091,
       "test_recordings_also_in_train_random": 1.0
     },
@@ -32,14 +32,14 @@
       "acc_random": 0.9980066445182725,
       "acc_grouped": 0.8044354838709677,
       "mae_random": 0.07657428571429153,
-      "mae_grouped": 1.0312520833333314,
+      "mae_grouped": 1.0312520833333316,
       "test_recordings_also_in_train_random": 1.0
     },
     {
       "seed": 4,
       "acc_random": 0.9963527851458885,
       "acc_grouped": 0.8474462365591398,
-      "mae_random": 0.08726251657825541,
+      "mae_random": 0.08726251657825537,
       "mae_grouped": 0.8260993783602165,
       "test_recordings_also_in_train_random": 1.0
     }
@@ -55,11 +55,11 @@
     },
     "mae_random": {
       "mean": 0.08416003199506612,
-      "std": 0.005969790132528466
+      "std": 0.0059697901325284535
     },
     "mae_grouped": {
       "mean": 0.8464072748655906,
-      "std": 0.13756299828461663
+      "std": 0.13756299828461668
     },
     "test_recordings_also_in_train_random": {
       "mean": 1.0,
