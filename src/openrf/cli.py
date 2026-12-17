@@ -1,0 +1,222 @@
+"""``openrf`` command-line interface.
+
+openrf corpus      --n 480            # simulate recordings into data/raw
+openrf pipeline                        # validate -> clean -> features -> Parquet
+openrf experiments [--only EXP-002]    # run research experiments
+openrf simulate    --mod QPSK --snr 12 --out data/raw/demo
+openrf inspect     data/raw/rec_0001.sigmf-meta
+openrf link        --distance 2000 --mod QPSK
+openrf export-web                      # copy results for the static web build
+openrf serve       --port 8000         # API + WebSocket stream
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data"
+
+
+def _cmd_corpus(a: argparse.Namespace) -> int:
+    from openrf.pipeline.corpus import generate_corpus
+
+    sc = generate_corpus(Path(a.data) / "raw", a.n, a.samples, a.seed, a.interference_rate)
+    print(json.dumps({"recordings": len(sc), "out": str(Path(a.data) / "raw")}))
+    return 0
+
+
+def _cmd_pipeline(a: argparse.Namespace) -> int:
+    from openrf.pipeline.run import run_pipeline
+
+    m = run_pipeline(Path(a.data), a.window, a.hop)
+    print(json.dumps({k: v for k, v in m.items() if k != "sha256"}, indent=2))
+    return 0
+
+
+def _cmd_experiments(a: argparse.Namespace) -> int:
+    from openrf.ml import experiments as E
+
+    data = Path(a.data)
+    if a.only == "EXP-005":
+        E.exp005_link_validation()
+    elif a.only:
+        E.ALL[a.only](data)
+    else:
+        E.run_all(data)
+    print("results written to experiments/*/results.json")
+    return 0
+
+
+def _cmd_simulate(a: argparse.Namespace) -> int:
+    from openrf.hal.sources import SimConfig, SimulatedSource
+    from openrf.io import sigmf
+    from openrf.sim.signals import Modulation
+
+    src = SimulatedSource(
+        SimConfig(
+            modulation=Modulation(a.mod),
+            snr_db=a.snr,
+            sample_rate=a.rate,
+            seed=a.seed,
+            signal_offset_hz=a.offset,
+        )
+    )
+    iq = src.read(a.samples)
+    rec = sigmf.write(
+        Path(a.out),
+        iq,
+        a.rate,
+        sigmf.WriteOptions(
+            description=f"Simulated {a.mod} at {a.snr} dB SNR", center_frequency=2.44e9
+        ),
+    )
+    print(json.dumps({"data": str(rec.path_data), "meta": str(rec.path_meta), "samples": iq.size}))
+    return 0
+
+
+def _cmd_inspect(a: argparse.Namespace) -> int:
+    from openrf.dsp.measure import measure_all
+    from openrf.io import sigmf
+
+    rec = sigmf.load(Path(a.path))
+    iq = rec.read(0, min(rec.n_samples, 262_144))
+    g = rec.meta["global"]
+    print(
+        json.dumps(
+            {
+                "provenance": rec.provenance.value,
+                "datatype": rec.datatype,
+                "sample_rate": rec.sample_rate,
+                "center_frequency": rec.center_frequency,
+                "n_samples": rec.n_samples,
+                "duration_s": rec.n_samples / rec.sample_rate,
+                "description": g.get("core:description"),
+                "measurements": measure_all(iq, rec.sample_rate).to_dict(),
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _cmd_link(a: argparse.Namespace) -> int:
+    from openrf.sim import drone_link as dl
+    from openrf.sim.signals import Modulation
+
+    s = dl.LinkScenario(
+        distance_m=a.distance,
+        modulation=Modulation(a.mod),
+        freq_hz=a.freq * 1e6,
+        obstacle_loss_db=a.obstacle,
+    )
+    rng = np.random.default_rng(a.seed)
+    for d in ("uplink", "downlink"):
+        r = dl.simulate_frame(s, d, rng)  # type: ignore[arg-type]
+        print(
+            json.dumps(
+                {
+                    "direction": d,
+                    "sinr_db": round(r.esn0_db, 2),
+                    "ebn0_db": round(r.ebn0_db, 2),
+                    "margin_db": round(float(r.budget["link_margin_db"] or 0), 2),
+                    "bit_errors": r.bit_errors,
+                    "crc_ok": r.crc_ok,
+                    "per_theory": r.per_theory,
+                    "decoded": r.decoded,
+                }
+            )
+        )
+    return 0
+
+
+def _cmd_export_web(a: argparse.Namespace) -> int:
+    out = ROOT / "web" / "public" / "data"
+    out.mkdir(parents=True, exist_ok=True)
+    bundle = {}
+    for p in sorted((ROOT / "experiments").glob("EXP-*/results.json")):
+        bundle[p.parent.name] = json.loads(p.read_text())
+    (out / "experiments.json").write_text(json.dumps(bundle))
+    manifest = Path(a.data) / "processed" / "manifest.json"
+    if manifest.exists():
+        m = json.loads(manifest.read_text())
+        m.pop("sha256", None)
+        (out / "manifest.json").write_text(json.dumps(m, indent=2))
+    sample = Path(a.data) / "processed" / "features_sample.csv"
+    if sample.exists():
+        shutil.copy(sample, out / "features_sample.csv")
+    print(json.dumps({"experiments": list(bundle), "out": str(out)}))
+    return 0
+
+
+def _cmd_serve(a: argparse.Namespace) -> int:
+    import uvicorn
+
+    uvicorn.run("openrf.api.app:app", host=a.host, port=a.port, reload=a.reload)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="openrf", description="OpenRF Intelligence Lab")
+    p.add_argument("--data", default=str(DATA), help="data directory (default: ./data)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    c = sub.add_parser("corpus", help="simulate a labelled SigMF corpus")
+    c.add_argument("--n", type=int, default=480)
+    c.add_argument("--samples", type=int, default=65_536)
+    c.add_argument("--seed", type=int, default=20261218)
+    c.add_argument("--interference-rate", type=float, default=0.3)
+    c.set_defaults(fn=_cmd_corpus)
+
+    c = sub.add_parser("pipeline", help="validate, clean and extract features")
+    c.add_argument("--window", type=int, default=4096)
+    c.add_argument("--hop", type=int, default=2048)
+    c.set_defaults(fn=_cmd_pipeline)
+
+    c = sub.add_parser("experiments", help="run ML/validation experiments")
+    c.add_argument("--only", choices=["EXP-001", "EXP-002", "EXP-003", "EXP-004", "EXP-005"])
+    c.set_defaults(fn=_cmd_experiments)
+
+    c = sub.add_parser("simulate", help="write one simulated SigMF recording")
+    c.add_argument("--mod", default="QPSK")
+    c.add_argument("--snr", type=float, default=15.0)
+    c.add_argument("--rate", type=float, default=2e6)
+    c.add_argument("--offset", type=float, default=250e3)
+    c.add_argument("--samples", type=int, default=262_144)
+    c.add_argument("--seed", type=int, default=1)
+    c.add_argument("--out", default=str(DATA / "raw" / "demo"))
+    c.set_defaults(fn=_cmd_simulate)
+
+    c = sub.add_parser("inspect", help="summarise a SigMF recording")
+    c.add_argument("path")
+    c.set_defaults(fn=_cmd_inspect)
+
+    c = sub.add_parser("link", help="run one uplink + downlink frame through the link model")
+    c.add_argument("--distance", type=float, default=1000.0)
+    c.add_argument("--mod", default="QPSK", choices=["BPSK", "QPSK", "QAM16", "FSK2"])
+    c.add_argument("--freq", type=float, default=2440.0, help="MHz")
+    c.add_argument("--obstacle", type=float, default=0.0, help="extra loss, dB")
+    c.add_argument("--seed", type=int, default=0)
+    c.set_defaults(fn=_cmd_link)
+
+    c = sub.add_parser("export-web", help="copy experiment results into web/public/data")
+    c.set_defaults(fn=_cmd_export_web)
+
+    c = sub.add_parser("serve", help="run the API server")
+    c.add_argument("--host", default="127.0.0.1")
+    c.add_argument("--port", type=int, default=8000)
+    c.add_argument("--reload", action="store_true")
+    c.set_defaults(fn=_cmd_serve)
+
+    a = p.parse_args(argv)
+    return int(a.fn(a))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
