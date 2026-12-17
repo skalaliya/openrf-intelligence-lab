@@ -37,9 +37,9 @@ Contributions that add any of the above will not be accepted (see
 
 ## Regulatory notes (Australia)
 
-I am based in Australia, so these notes refer to Australian arrangements. **They are my reading,
-not legal advice, and rules change.** Check the current instruments at the ACMA and the federal
-legislation register before relying on any of it.
+This project targets Australian requirements (the ACMA), so these notes refer to Australian
+arrangements. **They are my reading, not legal advice, and rules change.** Check the current
+instruments at the ACMA and the Federal Register of Legislation before relying on any of it.
 
 - **Transmitting** on most bands requires a licence. Low-power devices such as hobby drone
   controllers commonly operate under the ACMA's *Radiocommunications (Low Interference Potential
@@ -47,9 +47,10 @@ legislation register before relying on any of it.
   2400–2483.5 MHz and 915–928 MHz bands). This project does not transmit, so it relies on none of
   this; the link model uses these bands only as realistic examples.
 - **Receiving** radio signals is not generally licensed, but intercepting communications and
-  using or disclosing their content is restricted by law (for example the *Telecommunications
-  (Interception and Access) Act 1979*). The project's design (no demodulation of third-party
-  content, no publication of private communications) is meant to stay well clear of this.
+  using or disclosing their content is restricted by Commonwealth law. I have not reviewed the
+  specific provisions, so treat this as a pointer to check, not a summary. The project's design
+  (no demodulation of third-party content, no publication of private communications) is meant to
+  stay well clear of it.
 - **Drone operation** is regulated by CASA. This project does not fly anything.
 
 Other countries have their own equivalents (e.g. FCC Part 15 in the US). Anyone using the code is

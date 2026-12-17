@@ -11,8 +11,11 @@ flowchart LR
   TEST -. issues .-> SCH
 ```
 
-Each step changes the board's status: `PLANNED` → `DESIGNED` (schematic and layout exist) →
-`SIMULATED` → `MANUFACTURED` → `VALIDATED` only when measurements and raw data are committed.
+Status follows the vocabulary in [00-overview.md](00-overview.md). `DESIGNED` there means a
+written design with calculations; for a board to move further, the KiCad schematic and layout
+must be committed (ERC/DRC clean), then `SIMULATED` → `MANUFACTURED` → `VALIDATED`, the last only
+when measurements and raw data are in the repository. H2 and H3 are currently paper designs: no
+schematic or layout exists yet.
 
 ## H1 boards
 

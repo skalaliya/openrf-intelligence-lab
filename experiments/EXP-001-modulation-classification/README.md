@@ -116,8 +116,13 @@ recording-level bootstrap CI.
 
 ## Interpretation
 
-- Every learned model beats both baselines by a wide margin, so the hypothesis is supported
-  **on simulated data**.
+- Every learned model beats both baselines by a wide margin, so the first half of the hypothesis
+  is supported **on simulated data**.
+- The second half (accuracy rises with SNR) is only partly supported. Accuracy is lowest below
+  0 dB and highest above 20 dB, but it is not monotonic: it dips in the 10–15 dB bin, where the
+  expert tree is slightly ahead of the SVM. With 96 test recordings spread over six bins, each bin
+  holds only around 16 recordings, so the dip may be sampling noise or a real weakness; I have not
+  separated the two yet.
 - FM is the hardest class: at low modulation index it looks like a constant-envelope signal with
   modest frequency spread, close to FSK2 and to the phase modulations. QPSK and QAM16 confuse each
   other at low SNR, which is expected: QAM16's amplitude rings disappear into noise first.

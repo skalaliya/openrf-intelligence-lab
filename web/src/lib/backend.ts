@@ -26,6 +26,8 @@ export interface Frame {
 const BASE = import.meta.env.BASE_URL;
 
 export async function detectBackend(): Promise<boolean> {
+  // A build served under a sub-path (GitHub Pages) is static: there is no API to probe.
+  if (BASE !== "/") return false;
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 900);

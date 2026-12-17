@@ -76,7 +76,8 @@ which is how packet error rate (PER) is counted.
 P_rx  = P_tx + G_tx + G_rx − L_path − L_obstacle − L_polarisation − L_cables
 N     = −174 dBm/Hz + 10·log10(symbol rate) + NF
 SINR  = P_rx − (N ⊕ interference)
-Margin = Eb/N0 − 10 dB   (fixed design target; uncoded PER is below 0.1 % there)
+Margin = Eb/N0 − 10 dB   (fixed design target; for uncoded BPSK/QPSK the frame error
+                          rate is below 0.1 % there; 16-QAM and FSK need more)
 ```
 
 Example from `openrf link --distance 1000` (QPSK, 2.44 GHz, open field):
