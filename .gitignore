@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+web/dist/
+
+# Generated data (regenerate with `make data`); keep folder skeleton only
+data/raw/*
+data/interim/*
+data/processed/*
+!data/**/.gitkeep
+
+# Local tooling / editor
+.vscode/
+.idea/
+.DS_Store
+*.log
