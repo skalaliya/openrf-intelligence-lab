@@ -1,0 +1,242 @@
+{
+  "id": "EXP-001",
+  "title": "Modulation classification from interpretable I/Q features",
+  "split": {
+    "train": {
+      "windows": 8928,
+      "recordings": 288
+    },
+    "val": {
+      "windows": 2976,
+      "recordings": 96
+    },
+    "test": {
+      "windows": 2976,
+      "recordings": 96
+    }
+  },
+  "metrics": {
+    "majority_class (baseline)": {
+      "val_accuracy": 0.1875,
+      "test_accuracy": 0.11458333333333333,
+      "test_macro_f1": 0.029372496662216287,
+      "fit_predict_s": 0.10094283398939297
+    },
+    "hos_tree_depth4 (expert baseline)": {
+      "val_accuracy": 0.6606182795698925,
+      "test_accuracy": 0.6764112903225806,
+      "test_macro_f1": 0.6815559225254496,
+      "fit_predict_s": 0.050090165983419865
+    },
+    "random_forest": {
+      "val_accuracy": 0.8756720430107527,
+      "test_accuracy": 0.8830645161290323,
+      "test_macro_f1": 0.8842772527036319,
+      "fit_predict_s": 0.8954853750183247
+    },
+    "hist_gradient_boosting": {
+      "val_accuracy": 0.8450940860215054,
+      "test_accuracy": 0.8141801075268817,
+      "test_macro_f1": 0.8205114725447913,
+      "fit_predict_s": 1.5630874580238014
+    },
+    "svm_rbf": {
+      "val_accuracy": 0.8773521505376344,
+      "test_accuracy": 0.853494623655914,
+      "test_macro_f1": 0.85095244661308,
+      "fit_predict_s": 0.684847374970559
+    },
+    "mlp": {
+      "val_accuracy": 0.8608870967741935,
+      "test_accuracy": 0.8508064516129032,
+      "test_macro_f1": 0.8530957288039325,
+      "fit_predict_s": 2.1917169169755653
+    }
+  },
+  "selected_model": "svm_rbf",
+  "recording_level_accuracy": 0.8645833333333334,
+  "test_accuracy_ci95_recording_bootstrap": [
+    0.7893145161290323,
+    0.9075940860215054
+  ],
+  "labels": [
+    "AM",
+    "BPSK",
+    "FM",
+    "FSK2",
+    "OOK",
+    "QAM16",
+    "QPSK"
+  ],
+  "confusion_matrix": [
+    [
+      341,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      25,
+      313,
+      0,
+      0,
+      2,
+      1,
+      0
+    ],
+    [
+      13,
+      2,
+      260,
+      35,
+      3,
+      44,
+      46
+    ],
+    [
+      0,
+      0,
+      15,
+      519,
+      0,
+      54,
+      1
+    ],
+    [
+      39,
+      0,
+      0,
+      0,
+      333,
+      0,
+      0
+    ],
+    [
+      13,
+      0,
+      1,
+      0,
+      7,
+      518,
+      19
+    ],
+    [
+      9,
+      3,
+      37,
+      16,
+      0,
+      51,
+      256
+    ]
+  ],
+  "accuracy_by_snr": {
+    "best": [
+      {
+        "snr_bin": "(-5, 0]",
+        "lo": -5,
+        "hi": 0,
+        "accuracy": 0.7565982404692082,
+        "windows": 682
+      },
+      {
+        "snr_bin": "(0, 5]",
+        "lo": 0,
+        "hi": 5,
+        "accuracy": 0.8878648233486943,
+        "windows": 651
+      },
+      {
+        "snr_bin": "(5, 10]",
+        "lo": 5,
+        "hi": 10,
+        "accuracy": 0.8888888888888888,
+        "windows": 279
+      },
+      {
+        "snr_bin": "(10, 15]",
+        "lo": 10,
+        "hi": 15,
+        "accuracy": 0.7956989247311828,
+        "windows": 465
+      },
+      {
+        "snr_bin": "(15, 20]",
+        "lo": 15,
+        "hi": 20,
+        "accuracy": 0.8861480075901328,
+        "windows": 527
+      },
+      {
+        "snr_bin": "(20, 25]",
+        "lo": 20,
+        "hi": 25,
+        "accuracy": 0.9704301075268817,
+        "windows": 372
+      }
+    ],
+    "expert": [
+      {
+        "snr_bin": "(-5, 0]",
+        "lo": -5,
+        "hi": 0,
+        "accuracy": 0.5234604105571847,
+        "windows": 682
+      },
+      {
+        "snr_bin": "(0, 5]",
+        "lo": 0,
+        "hi": 5,
+        "accuracy": 0.38863287250384027,
+        "windows": 651
+      },
+      {
+        "snr_bin": "(5, 10]",
+        "lo": 5,
+        "hi": 10,
+        "accuracy": 0.8781362007168458,
+        "windows": 279
+      },
+      {
+        "snr_bin": "(10, 15]",
+        "lo": 10,
+        "hi": 15,
+        "accuracy": 0.843010752688172,
+        "windows": 465
+      },
+      {
+        "snr_bin": "(15, 20]",
+        "lo": 15,
+        "hi": 20,
+        "accuracy": 0.8273244781783681,
+        "windows": 527
+      },
+      {
+        "snr_bin": "(20, 25]",
+        "lo": 20,
+        "hi": 25,
+        "accuracy": 0.8870967741935484,
+        "windows": 372
+      }
+    ]
+  },
+  "rf_feature_importance": {
+    "c20": 0.17200704989393886,
+    "c40": 0.13245436045228853,
+    "amp_std": 0.1089900494989526,
+    "snr_m2m4_db": 0.08119652349564481,
+    "peak_to_median_db": 0.08026626566948633,
+    "inst_freq_std": 0.07184041508832939,
+    "c42": 0.06922109615527508,
+    "amp_kurtosis": 0.06549722255389662,
+    "snr_psd_db": 0.050767651310942276,
+    "spectral_flatness": 0.04171055279955971,
+    "power_db": 0.036350959992525404,
+    "occupied_bw_frac": 0.03596621781138727,
+    "papr_db": 0.02915371518048903,
+    "spectral_peaks": 0.024577920097284107
+  }
+}

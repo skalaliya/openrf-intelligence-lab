@@ -1,0 +1,54 @@
+{
+  "id": "EXP-004",
+  "title": "Interference-like pattern detection without decoding",
+  "split": {
+    "train": {
+      "windows": 8928,
+      "recordings": 288
+    },
+    "val": {
+      "windows": 2976,
+      "recordings": 96
+    },
+    "test": {
+      "windows": 2976,
+      "recordings": 96
+    }
+  },
+  "positive_rate_test": 0.2708333333333333,
+  "metrics": {
+    "peak_to_median_db (heuristic)": {
+      "test_roc_auc": 0.6167465209088518,
+      "test_f1": 0.43442992338891395,
+      "test_precision": 0.34111818825194623,
+      "test_recall": 0.598014888337469,
+      "threshold": 24.360485159722355
+    },
+    "spectral_peaks count (heuristic)": {
+      "test_roc_auc": 0.7170818515511543,
+      "test_f1": 0.5655339805825242,
+      "test_precision": 0.5534441805225653,
+      "test_recall": 0.5781637717121588,
+      "threshold": 2.0
+    },
+    "isolation_forest (unsupervised, clean-only)": {
+      "test_roc_auc": 0.6988227693222491,
+      "test_f1": 0.5047252362618131,
+      "test_precision": 0.3515358361774744,
+      "test_recall": 0.8945409429280397,
+      "threshold": 0.4568124102366719
+    },
+    "gradient_boosting (supervised reference)": {
+      "test_roc_auc": 0.8067763661936398,
+      "test_f1": 0.6737438075017693,
+      "test_precision": 0.7841845140032949,
+      "test_recall": 0.5905707196029777,
+      "threshold": 0.5667053845966765
+    }
+  },
+  "isolation_forest_recall_by_interferer_kind": {
+    "burst": 0.771505376344086,
+    "cw": 1.0,
+    "narrowband": 1.0
+  }
+}
