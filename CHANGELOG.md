@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
+
+## [0.1.0] - 2026-12-18
+
+First public release: the software vertical slice. All data is simulated.
+
+### Added
+
+- Simulation core: modulations (tone, BPSK, QPSK, 16-QAM, 2-FSK, OOK, AM, FM, noise), RRC pulse
+  shaping, AWGN, carrier offset, fractional delay, interferers, I/Q imbalance, DC offset, ADC
+  quantisation, propagation and link budgets.
+- Generic bidirectional drone ↔ controller link model with framing, CRC-16 and BER/PER theory.
+- DSP library: calibrated spectrum, Welch PSD, spectrogram, filters, frequency, bandwidth and SNR
+  estimators, EVM, power-law carrier recovery, linear and FSK demodulators.
+- SigMF reader/writer with provenance; hardware abstraction layer with simulated, file and
+  SoapySDR (RX-only, unvalidated) sources.
+- Data pipeline: deterministic corpus generation, validation, cleaning, windowed feature
+  extraction to Parquet, manifest with checksums, JSON-lines logging.
+- Experiments EXP-001 to EXP-005 with grouped splits, baselines and generated reports.
+- FastAPI backend with REST and WebSocket streaming; `openrf` CLI.
+- Interactive React lab with eight pages, provenance badges and a browser engine for the static
+  demo, parity-tested against Python.
+- Documentation: architecture, ADRs, hardware programme (design notes only), Linux workflows,
+  dataset survey, safety and regulatory notes.
+- CI for Python and web, and GitHub Pages deployment of the static lab.
