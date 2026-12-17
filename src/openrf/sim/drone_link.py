@@ -70,11 +70,11 @@ def bits_to_bytes(bits: list[int]) -> bytes:
 def stick_to_code(value: float) -> int:
     """Map a normalised stick position [-1, 1] to an 11-bit ADC code [0, 2047]."""
     v = min(max(value, -1.0), 1.0)
-    return round((v + 1.0) / 2.0 * (2**CHANNEL_BITS - 1))
+    return int(np.rint((v + 1.0) / 2.0 * (2**CHANNEL_BITS - 1)))
 
 
 def code_to_stick(code: int) -> float:
-    return code / (2**CHANNEL_BITS - 1) * 2.0 - 1.0
+    return float(code / (2**CHANNEL_BITS - 1) * 2.0 - 1.0)
 
 
 @dataclass(slots=True)
@@ -248,9 +248,9 @@ def simulate_frame(
 
     n_sym = tx_bits.size // k
     lead, guard = 8, 12  # idle symbols before/after so filters settle
-    burst_bits = np.concatenate([
-        rng.integers(0, 2, lead * k, dtype=np.uint8), tx_bits, np.zeros(guard * k, dtype=np.uint8)
-    ])
+    burst_bits = np.concatenate(
+        [rng.integers(0, 2, lead * k, dtype=np.uint8), tx_bits, np.zeros(guard * k, dtype=np.uint8)]
+    )
     sig = generate(mod, (lead + n_sym + guard) * s.sps, fs, sps=s.sps, bits=burst_bits)
     cfg = channel.ChannelConfig(
         snr_db=float(sample_snr_db),

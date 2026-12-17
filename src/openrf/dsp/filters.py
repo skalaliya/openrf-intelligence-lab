@@ -10,7 +10,9 @@ from scipy import signal as sps
 from openrf.types import ComplexArray, FloatArray
 
 
-def design_lowpass(cutoff_hz: float, fs: float, numtaps: int = 101, window: str = "hamming") -> FloatArray:
+def design_lowpass(
+    cutoff_hz: float, fs: float, numtaps: int = 101, window: str = "hamming"
+) -> FloatArray:
     """Linear-phase FIR low-pass via the window method.
 
     ``cutoff_hz`` is the -6 dB point. Use an odd ``numtaps`` so the group delay
@@ -21,9 +23,7 @@ def design_lowpass(cutoff_hz: float, fs: float, numtaps: int = 101, window: str 
     return np.asarray(sps.firwin(numtaps, cutoff_hz, fs=fs, window=window), dtype=np.float64)
 
 
-def design_bandpass(
-    f_lo: float, f_hi: float, fs: float, numtaps: int = 129
-) -> ComplexArray:
+def design_bandpass(f_lo: float, f_hi: float, fs: float, numtaps: int = 129) -> ComplexArray:
     """Complex band-pass FIR for asymmetric complex-baseband bands (e.g. channelising
     a signal sitting at +200 kHz). Built by frequency-shifting a real low-pass."""
     centre = (f_lo + f_hi) / 2
@@ -39,7 +39,9 @@ def apply_fir(iq: ComplexArray, taps: FloatArray | ComplexArray) -> ComplexArray
     return np.asarray(y[d : d + iq.size], dtype=np.complex128)
 
 
-def frequency_response_db(taps: FloatArray, fs: float, n: int = 1024) -> tuple[FloatArray, FloatArray]:
+def frequency_response_db(
+    taps: FloatArray, fs: float, n: int = 1024
+) -> tuple[FloatArray, FloatArray]:
     w, h = sps.freqz(taps, worN=n, fs=fs)
     return np.asarray(w, dtype=np.float64), 20 * np.log10(np.maximum(np.abs(h), 1e-15))
 

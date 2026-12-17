@@ -26,3 +26,4 @@ data/processed/*
 .idea/
 .DS_Store
 *.log
+web/tsconfig.tsbuildinfo

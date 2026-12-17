@@ -84,7 +84,9 @@ class SimulatedSource(SampleSource):
 
 
 def render(c: SimConfig, n: int, rng: np.random.Generator) -> ComplexArray:
-    sig = generate(c.modulation, n, c.sample_rate, sps=c.sps, beta=c.beta, tone_hz=c.tone_hz, rng=rng)
+    sig = generate(
+        c.modulation, n, c.sample_rate, sps=c.sps, beta=c.beta, tone_hz=c.tone_hz, rng=rng
+    )
     interferers = []
     if c.interferer_on:
         interferers.append(
@@ -151,8 +153,13 @@ class SoapySDRSource(SampleSource):
     exercised with physical hardware. It never opens a TX stream.
     """
 
-    def __init__(self, args: str = "", sample_rate: float = 2.048e6, center_frequency: float = 100e6,
-                 gain_db: float | None = None) -> None:
+    def __init__(
+        self,
+        args: str = "",
+        sample_rate: float = 2.048e6,
+        center_frequency: float = 100e6,
+        gain_db: float | None = None,
+    ) -> None:
         import SoapySDR  # deferred: optional system dependency
 
         self._soapy = SoapySDR

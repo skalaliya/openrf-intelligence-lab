@@ -76,8 +76,9 @@ def test_awgn_achieves_configured_snr(snr: float) -> None:
 def test_psd_snr_estimator_recovers_configured_snr(snr: float) -> None:
     rng = np.random.default_rng(4)
     sig = generate(Modulation.QPSK, 65_536, FS, sps=8, rng=rng)
-    y = channel.apply_channel(sig.iq, FS, channel.ChannelConfig(snr_db=snr, freq_offset_hz=150e3), rng,
-                              signal_power=1.0)
+    y = channel.apply_channel(
+        sig.iq, FS, channel.ChannelConfig(snr_db=snr, freq_offset_hz=150e3), rng, signal_power=1.0
+    )
     est = measure.estimate_snr_psd(y, FS)
     assert est.snr_db == pytest.approx(snr, abs=1.0)
 

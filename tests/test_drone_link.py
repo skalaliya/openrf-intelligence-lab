@@ -36,7 +36,9 @@ def test_crc_detects_single_bit_error() -> None:
     assert not dl.check_frame(bits, dl.SYNC_UPLINK, n)[1]
 
 
-@pytest.mark.parametrize("mod", [Modulation.BPSK, Modulation.QPSK, Modulation.FSK2, Modulation.QAM16])
+@pytest.mark.parametrize(
+    "mod", [Modulation.BPSK, Modulation.QPSK, Modulation.FSK2, Modulation.QAM16]
+)
 @pytest.mark.parametrize("direction", ["uplink", "downlink"])
 def test_short_range_link_decodes(mod: Modulation, direction: dl.Direction) -> None:
     s = dl.LinkScenario(distance_m=100, modulation=mod, freq_offset_hz=500.0)

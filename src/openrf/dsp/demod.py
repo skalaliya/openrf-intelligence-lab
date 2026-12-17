@@ -22,7 +22,7 @@ def matched_filter(iq: ComplexArray, sps: int, beta: float, span: int) -> Comple
     """RRC matched filter; with the RRC transmit filter the cascade is raised-
     cosine, giving zero inter-symbol interference at the symbol instants."""
     taps = rrc_taps(beta, sps, span)
-    return apply_fir(iq, taps) / np.sqrt(sps)
+    return np.asarray(apply_fir(iq, taps) / np.sqrt(sps), dtype=np.complex128)
 
 
 def estimate_cfo_power_law(symbols: ComplexArray, order: int, symbol_rate: float) -> float:

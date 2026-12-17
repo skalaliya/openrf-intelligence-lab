@@ -51,9 +51,13 @@ def awgn(
     return np.asarray(iq + noise, dtype=np.complex128), noise_power
 
 
-def frequency_shift(iq: ComplexArray, shift_hz: float, fs: float, phase0: float = 0.0) -> ComplexArray:
+def frequency_shift(
+    iq: ComplexArray, shift_hz: float, fs: float, phase0: float = 0.0
+) -> ComplexArray:
     n = np.arange(iq.size)
-    return np.asarray(iq * np.exp(1j * (2 * np.pi * shift_hz * n / fs + phase0)), dtype=np.complex128)
+    return np.asarray(
+        iq * np.exp(1j * (2 * np.pi * shift_hz * n / fs + phase0)), dtype=np.complex128
+    )
 
 
 def fractional_delay(iq: ComplexArray, delay: float, ntaps: int = 31) -> ComplexArray:
@@ -121,7 +125,9 @@ def _interference(
         on = ((t % period) < itf.duty * period).astype(np.float64)
         # scale so that *average* power matches power_db
         scale = amp / np.sqrt(max(float(np.mean(on)), 1e-12))
-        return np.asarray(scale * on * np.exp(2j * np.pi * itf.freq_hz * t / fs), dtype=np.complex128)
+        return np.asarray(
+            scale * on * np.exp(2j * np.pi * itf.freq_hz * t / fs), dtype=np.complex128
+        )
     # narrowband noise: white noise -> brick-wall in frequency domain -> shift
     w = (rng.standard_normal(n) + 1j * rng.standard_normal(n)) / np.sqrt(2)
     spec = np.fft.fft(w)

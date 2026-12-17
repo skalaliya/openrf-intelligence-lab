@@ -89,8 +89,16 @@ def test_polarization_loss() -> None:
 
 
 def test_link_budget_is_consistent() -> None:
-    p = propagation.LinkParams(distance_m=1000, freq_hz=2.4e9, tx_power_dbm=20, tx_gain_dbi=2,
-                               rx_gain_dbi=2, misc_loss_db=0, bandwidth_hz=1e6, noise_figure_db=6)
+    p = propagation.LinkParams(
+        distance_m=1000,
+        freq_hz=2.4e9,
+        tx_power_dbm=20,
+        tx_gain_dbi=2,
+        rx_gain_dbi=2,
+        misc_loss_db=0,
+        bandwidth_hz=1e6,
+        noise_figure_db=6,
+    )
     b = propagation.link_budget(p)
     assert b.rx_power_dbm == pytest.approx(20 + 2 + 2 - 100.05, abs=0.02)
     assert b.sinr_db == pytest.approx(b.rx_power_dbm - (-107.98), abs=0.02)
@@ -103,13 +111,20 @@ def test_iq_imbalance_image_rejection() -> None:
     x = np.exp(2j * np.pi * 100e3 * np.arange(8192) / FS)
     y = channel.iq_imbalance(x, 0.5, 3.0)
     X = np.abs(np.fft.fft(y)) ** 2
-    k = int(round(100e3 * 8192 / FS))
+    k = round(100e3 * 8192 / FS)
     irr = 10 * np.log10(X[k] / X[-k])
     assert irr == pytest.approx(channel.image_rejection_ratio_db(0.5, 3.0), abs=0.1)
 
 
-@pytest.mark.parametrize(("mod", "ebn0"), [(Modulation.BPSK, 4.0), (Modulation.QPSK, 4.0),
-                                           (Modulation.BPSK, 7.0), (Modulation.QPSK, 6.0)])
+@pytest.mark.parametrize(
+    ("mod", "ebn0"),
+    [
+        (Modulation.BPSK, 4.0),
+        (Modulation.QPSK, 4.0),
+        (Modulation.BPSK, 7.0),
+        (Modulation.QPSK, 6.0),
+    ],
+)
 def test_psk_ber_matches_theory(mod: Modulation, ebn0: float) -> None:
     rng = np.random.default_rng(7)
     sps, k = 8, BITS_PER_SYMBOL[mod]
@@ -138,8 +153,13 @@ def test_cfo_estimation_power_law() -> None:
     rng = np.random.default_rng(9)
     sps, cfo = 8, 1_500.0
     sig = generate(Modulation.QPSK, 4096 * sps, FS, sps=sps, rng=rng)
-    y = channel.apply_channel(sig.iq, FS, channel.ChannelConfig(snr_db=10, freq_offset_hz=cfo,
-                              phase_offset_rad=0.7), rng, signal_power=1.0)
+    y = channel.apply_channel(
+        sig.iq,
+        FS,
+        channel.ChannelConfig(snr_db=10, freq_offset_hz=cfo, phase_offset_rad=0.7),
+        rng,
+        signal_power=1.0,
+    )
     res = demod.demod_linear(y, Modulation.QPSK, sps, FS, pilot_symbols=sig.symbols[:32])
     assert res.cfo_hz == pytest.approx(cfo, abs=20)
     assert np.mean(res.bits[:8000] != sig.bits[:8000]) < 1e-3

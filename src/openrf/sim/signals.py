@@ -52,7 +52,7 @@ def _qam16_points() -> ComplexArray:
     # Gray-coded 16-QAM, normalised to unit average energy (E = 10 for +-1,+-3 grid).
     gray = np.array([-3.0, -1.0, 3.0, 1.0])  # index (2 bits, Gray) -> level
     pts = np.array([complex(gray[i >> 2], gray[i & 3]) for i in range(16)])
-    return pts / np.sqrt(10.0)
+    return np.asarray(pts / np.sqrt(10.0), dtype=np.complex128)
 
 
 CONSTELLATIONS: dict[Modulation, ComplexArray] = {
@@ -87,7 +87,7 @@ def rrc_taps(beta: float, sps: int, span: int) -> FloatArray:
             num = np.sin(np.pi * t * (1 - beta)) + 4 * beta * t * np.cos(np.pi * t * (1 + beta))
             den = np.pi * t * (1 - (4 * beta * t) ** 2)
             h[i] = num / den
-    return h / np.sqrt(np.sum(h**2))
+    return np.asarray(h / np.sqrt(np.sum(h**2)), dtype=np.float64)
 
 
 def bits_to_symbols(bits: BitArray, modulation: Modulation) -> ComplexArray:

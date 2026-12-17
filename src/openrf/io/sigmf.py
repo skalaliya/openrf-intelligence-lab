@@ -103,7 +103,9 @@ class Recording:
         return read_samples(self.path_data, self.datatype, start, count)
 
 
-def read_samples(path: Path, datatype: str, start: int = 0, count: int | None = None) -> ComplexArray:
+def read_samples(
+    path: Path, datatype: str, start: int = 0, count: int | None = None
+) -> ComplexArray:
     if datatype not in DATATYPES:
         raise ValueError(f"unsupported datatype {datatype!r}")
     raw = np.memmap(path, dtype=DATATYPES[datatype], mode="r")
@@ -112,10 +114,7 @@ def read_samples(path: Path, datatype: str, start: int = 0, count: int | None = 
         return np.asarray(raw[start:end], dtype=np.complex128)
     end2 = raw.size if count is None else 2 * (start + count)
     pairs = np.asarray(raw[2 * start : end2], dtype=np.float64).reshape(-1, 2)
-    if datatype == "cu8":
-        pairs = (pairs - 127.5) / 127.5
-    else:
-        pairs = pairs / 32768.0
+    pairs = (pairs - 127.5) / 127.5 if datatype == "cu8" else pairs / 32768.0
     return np.asarray(pairs[:, 0] + 1j * pairs[:, 1], dtype=np.complex128)
 
 
@@ -140,7 +139,9 @@ class WriteOptions:
     datetime_utc: datetime | None = None
 
 
-def write(base: Path, iq: ComplexArray, sample_rate: float, opts: WriteOptions | None = None) -> Recording:
+def write(
+    base: Path, iq: ComplexArray, sample_rate: float, opts: WriteOptions | None = None
+) -> Recording:
     """Write ``base.sigmf-data`` (cf32_le) and ``base.sigmf-meta``."""
     opts = opts or WriteOptions()
     base.parent.mkdir(parents=True, exist_ok=True)
@@ -168,7 +169,9 @@ def write(base: Path, iq: ComplexArray, sample_rate: float, opts: WriteOptions |
     meta = {
         "global": glob,
         "captures": [capture],
-        "annotations": [a.to_meta() for a in sorted(opts.annotations, key=lambda a: a.sample_start)],
+        "annotations": [
+            a.to_meta() for a in sorted(opts.annotations, key=lambda a: a.sample_start)
+        ],
     }
     meta_path.write_text(json.dumps(meta, indent=2, default=_json_default))
     return Recording(data_path, meta_path, meta)

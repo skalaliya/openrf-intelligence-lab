@@ -37,7 +37,9 @@ def fspl_db(distance_m: float, freq_hz: float) -> float:
     return float(20 * np.log10(4 * np.pi * d * freq_hz / C))
 
 
-def log_distance_pl_db(distance_m: float, freq_hz: float, exponent: float = 2.0, d0: float = 1.0) -> float:
+def log_distance_pl_db(
+    distance_m: float, freq_hz: float, exponent: float = 2.0, d0: float = 1.0
+) -> float:
     """Path loss with free-space reference at ``d0`` and exponent ``n`` beyond it."""
     d = max(distance_m, d0)
     return float(fspl_db(d0, freq_hz) + 10 * exponent * np.log10(d / d0))
@@ -50,7 +52,9 @@ def polarization_loss_db(mismatch_deg: float, cross_pol_isolation_db: float = 25
     return float(-10 * np.log10(max(c2, floor)))
 
 
-def thermal_noise_dbm(bandwidth_hz: float, noise_figure_db: float = 0.0, temp_k: float = T0) -> float:
+def thermal_noise_dbm(
+    bandwidth_hz: float, noise_figure_db: float = 0.0, temp_k: float = T0
+) -> float:
     """Receiver noise floor referred to the input, in dBm."""
     n_watts = BOLTZMANN * temp_k * bandwidth_hz
     return float(10 * np.log10(n_watts * 1e3) + noise_figure_db)
