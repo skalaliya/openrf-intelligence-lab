@@ -1,0 +1,30 @@
+name: Bug report
+description: Something computes, displays or builds incorrectly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command or page, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. uv run openrf ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: OS, Python version, browser, engine (Python or browser)
+  - type: textarea
+    id: physics
+    attributes:
+      label: Reference value (for physics/DSP bugs)
+      description: The theoretical or measured value you compared against, and its source.

@@ -1,0 +1,45 @@
+# Common tasks. Run `make help` for the list.
+.PHONY: help install check lint typecheck test web-check data experiments serve dev parity clean
+
+help:            ## list targets
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+
+install:         ## install Python and web dependencies
+	uv sync
+	cd web && npm ci
+
+lint:            ## ruff lint + format check
+	uv run ruff check .
+	uv run ruff format --check .
+
+typecheck:       ## mypy (strict)
+	uv run mypy src
+
+test:            ## Python tests
+	uv run pytest
+
+web-check:       ## web typecheck, lint, tests and build
+	cd web && npm run typecheck && npm run lint && npm test && npm run build
+
+check: lint typecheck test web-check  ## everything CI runs
+
+data:            ## generate the simulated corpus and run the pipeline
+	uv run openrf corpus
+	uv run openrf pipeline
+
+experiments:     ## run EXP-001..005 and export results to the web app
+	uv run openrf experiments
+	uv run openrf export-web
+
+parity:          ## regenerate Python -> TypeScript parity fixtures
+	uv run python scripts/gen_parity_fixtures.py
+
+serve:           ## build the web app and serve it with the Python engine on :8000
+	cd web && npm run build
+	uv run openrf serve
+
+dev:             ## API on :8000 and Vite dev server on :5173 (two processes)
+	uv run openrf serve & cd web && npm run dev
+
+clean:           ## remove generated data and build output
+	rm -rf data/raw/* data/interim/* data/processed/* web/dist

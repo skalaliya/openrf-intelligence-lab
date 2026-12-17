@@ -1,0 +1,30 @@
+name: Experiment proposal
+description: Propose a new experiment for the register
+labels: [experiment]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+      description: Stated before any results.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data and provenance
+      description: Simulated, recorded or public dataset (with licence). How will it be split by recording or session?
+    validations:
+      required: true
+  - type: textarea
+    id: baselines
+    attributes:
+      label: Baselines and metrics
+    validations:
+      required: true

@@ -1,0 +1,25 @@
+name: Hardware stage
+description: Design, build or validation work for a hardware stage (H0-H5)
+labels: [hardware]
+body:
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Stage
+      options: [H0, H1, H2, H3, H4, H5]
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal and test plan
+      description: What will be built or measured, against which reference, and the pass criterion.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rx
+    attributes:
+      label: Receive-only
+      options:
+        - label: This work adds no transmit capability (see docs/safety.md).
+          required: true
