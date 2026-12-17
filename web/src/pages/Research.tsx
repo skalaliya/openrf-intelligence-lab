@@ -1,0 +1,177 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useEffect, useState } from "react";
+import { BarChart, Heatmap, LineChart } from "../components/charts";
+import { Panel, ProvenanceBadge, Stat } from "../components/ui";
+import { loadJson, type EngineKind } from "../lib/backend";
+
+type Bundle = Record<string, any>;
+const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+const short = (s: string) => s.replace(/ \(.*\)/, "");
+
+function Card({ id, title, q, h, children }: { id: string; title: string; q: string; h: string; children: React.ReactNode }) {
+  return (
+    <Panel title={`${id} · ${title}`} right={<a href={`https://github.com/skalaliya/openrf-intelligence-lab/tree/main/experiments`} target="_blank" rel="noreferrer">report ↗</a>}>
+      <dl className="kv" style={{ marginBottom: 10 }}>
+        <dt>Question</dt><dd style={{ fontFamily: "inherit" }}>{q}</dd>
+        <dt>Hypothesis</dt><dd style={{ fontFamily: "inherit" }}>{h}</dd>
+      </dl>
+      {children}
+    </Panel>
+  );
+}
+
+export default function ResearchPage({ engine }: { engine: EngineKind }) {
+  const [b, setB] = useState<Bundle | null>(null);
+  useEffect(() => {
+    loadJson<Bundle>("experiments.json", "/api/experiments", engine).then(setB);
+  }, [engine]);
+  if (!b) return <div className="empty">Loading experiment results… (run <code>openrf experiments && openrf export-web</code>)</div>;
+  const e1 = b["EXP-001-modulation-classification"];
+  const e2 = b["EXP-002-window-leakage"];
+  const e3 = b["EXP-003-snr-estimation"];
+  const e4 = b["EXP-004-interference-detection"];
+  const e5 = b["EXP-005-link-validation"];
+  const colors: Record<string, string> = { BPSK: "#22d3ee", QPSK: "#a78bfa", QAM16: "#f472b6", FSK2: "#34d399" };
+
+  return (
+    <>
+      <header className="page-h">
+        <div>
+          <span className="eyebrow">Research · Machine learning with a purpose</span>
+          <h1>Experiment register</h1>
+          <p>
+            Each experiment states a question and a hypothesis, splits data <b>by recording</b>, reports a baseline next
+            to every model, and writes its numbers from an actual run. All results below come from the simulated corpus,
+            and they say nothing yet about real-world RF performance.
+          </p>
+        </div>
+        <ProvenanceBadge kind="SIMULATED" detail="Models trained and evaluated on simulated recordings only" />
+      </header>
+
+      <div className="grid g2">
+        {e1 && (
+          <Card id="EXP-001" title="Modulation classification" q="Can 14 interpretable I/Q features identify 7 modulation families on held-out recordings?"
+            h="A learned classifier beats a shallow expert decision tree on the same physics, and accuracy rises with SNR.">
+            <BarChart highlight={e1.selected_model}
+              data={Object.entries(e1.metrics).map(([k, v]: [string, any]) => ({ label: short(k), value: v.test_accuracy, tone: k.includes("baseline") ? "base" : undefined }))} fmt={pct} />
+            <div className="stats" style={{ marginTop: 10 }}>
+              <Stat label="Selected (on val)" value={short(e1.selected_model)} />
+              <Stat label="Test accuracy" value={pct(e1.metrics[e1.selected_model].test_accuracy)} sub={`95% CI ${pct(e1.test_accuracy_ci95_recording_bootstrap[0])}–${pct(e1.test_accuracy_ci95_recording_bootstrap[1])}`} />
+              <Stat label="Per recording" value={pct(e1.recording_level_accuracy)} sub="majority vote of windows" />
+            </div>
+            <div className="grid g2" style={{ marginTop: 10 }}>
+              <div>
+                <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>Confusion (row-normalised %, test)</h4>
+                <Heatmap labels={e1.labels} matrix={e1.confusion_matrix} />
+              </div>
+              <LineChart height={220} xLabel="SNR bin centre (dB)" yLabel="accuracy" yMin={0} yMax={1}
+                series={[
+                  { name: short(e1.selected_model), color: "#22d3ee", dots: true, points: e1.accuracy_by_snr.best.map((a: any) => [(a.lo + a.hi) / 2, a.accuracy]) },
+                  { name: "expert tree", color: "#64748b", dots: true, points: e1.accuracy_by_snr.expert.map((a: any) => [(a.lo + a.hi) / 2, a.accuracy]) },
+                ]} />
+            </div>
+          </Card>
+        )}
+
+        {e2 && (
+          <Card id="EXP-002" title="Leakage from overlapping windows" q="How much does a window-level random split overstate performance?"
+            h="Because windows from one recording share emitter, channel and samples, random splits inflate scores substantially.">
+            <div className="stats">
+              <Stat label="Accuracy, random split" value={pct(e2.summary.acc_random.mean)} tone="bad" sub="leaky: memorises recordings" />
+              <Stat label="Accuracy, grouped split" value={pct(e2.summary.acc_grouped.mean)} tone="good" sub={`± ${pct(e2.summary.acc_grouped.std)} over ${e2.n_seeds} seeds`} />
+              <Stat label="SNR MAE, random" value={e2.summary.mae_random.mean.toFixed(2)} unit="dB" tone="bad" />
+              <Stat label="SNR MAE, grouped" value={e2.summary.mae_grouped.mean.toFixed(2)} unit="dB" tone="good" />
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <BarChart fmt={pct} data={[
+                { label: "random window split", value: e2.summary.acc_random.mean, tone: "bad" },
+                { label: "recording-grouped split", value: e2.summary.acc_grouped.mean, tone: "good",
+                  err: [e2.summary.acc_grouped.mean - e2.summary.acc_grouped.std, e2.summary.acc_grouped.mean + e2.summary.acc_grouped.std] },
+              ]} />
+            </div>
+            <p className="callout" style={{ marginTop: 12 }}>
+              With the random split, <b>{pct(e2.summary.test_recordings_also_in_train_random.mean)}</b> of test recordings
+              also appear in training. The ~{((e2.summary.acc_random.mean - e2.summary.acc_grouped.mean) * 100).toFixed(0)}-point
+              gap measures memorisation, not generalisation. The same trap applies to any time-series or sensor data cut
+              into windows.
+            </p>
+          </Card>
+        )}
+
+        {e3 && (
+          <Card id="EXP-003" title="SNR estimation" q="Can a learned regressor estimate SNR better than classical blind estimators across mixed modulations?"
+            h="Classical estimators are accurate only within their assumptions (M2M4: constant envelope; PSD split: band-limited signal); a model using many features generalises across signal types.">
+            <BarChart fmt={(v) => `${v.toFixed(2)} dB`} max={Math.max(...Object.values(e3.mae_db as Record<string, number>))}
+              data={Object.entries(e3.mae_db).map(([k, v]: [string, any]) => ({ label: short(k), value: v, tone: k.includes("hist") ? undefined : "base" }))} />
+            <div className="grid g2" style={{ marginTop: 10 }}>
+              <LineChart height={220} xLabel="true SNR (dB)" yLabel="estimate (dB)" yMin={-10} yMax={35}
+                series={[
+                  { name: "ideal", color: "#475569", dashed: true, points: [[-4, -4], [24, 24]] },
+                  { name: "gradient boosting", color: "#22d3ee", points: [] },
+                  { name: "M2M4", color: "#f87171", points: [] },
+                ]}>
+                <ScatterOverlay xs={e3.scatter.true} ys={e3.scatter.hgb} color="#22d3ee" />
+                <ScatterOverlay xs={e3.scatter.true} ys={e3.scatter.m2m4} color="#f87171" />
+              </LineChart>
+              <table className="t">
+                <thead><tr><th>mod</th><th style={{ textAlign: "right" }}>M2M4</th><th style={{ textAlign: "right" }}>HGB</th></tr></thead>
+                <tbody>
+                  {Object.entries(e3.mae_db_by_modulation).map(([m, v]: [string, any]) => (
+                    <tr key={m}><td>{m}</td><td className="n">{v["m2m4_moment_estimator (classical)"].toFixed(1)}</td><td className="n">{v.hist_gradient_boosting.toFixed(2)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+
+        {e4 && (
+          <Card id="EXP-004" title="Interference-like pattern detection" q="Can windows containing an injected interferer be flagged without decoding anything, and without labels?"
+            h="An isolation forest trained only on clean recordings flags interference better than a single-feature heuristic.">
+            <BarChart data={Object.entries(e4.metrics).map(([k, v]: [string, any]) => ({ label: short(k), value: v.test_roc_auc, tone: k.includes("heuristic") ? "base" : undefined }))} fmt={(v) => v.toFixed(3)} />
+            <p className="callout" style={{ marginTop: 12 }}>
+              <b>Hypothesis not supported.</b> The unsupervised isolation forest (ROC-AUC {e4.metrics["isolation_forest (unsupervised, clean-only)"].test_roc_auc.toFixed(2)})
+              does not beat the simple spectral-peak count ({e4.metrics["spectral_peaks count (heuristic)"].test_roc_auc.toFixed(2)}). It catches CW and narrowband interferers reliably
+              (recall {Object.entries(e4.isolation_forest_recall_by_interferer_kind).map(([k, v]) => `${k} ${pct(v as number)}`).join(", ")}),
+              but the natural variety of clean signals produces many false alarms. I report this as a negative result and
+              list the next steps in the experiment report.
+            </p>
+          </Card>
+        )}
+
+        {e5 && (
+          <Card id="EXP-005" title="Simulator validation (baseline experiment)" q="Does the simulator reproduce closed-form communication theory?"
+            h="Monte-Carlo BER of the simulator's own modems matches theoretical AWGN curves, and frame error rate vs distance matches the link-budget prediction.">
+            <div className="grid g2">
+              <LineChart logY height={240} xLabel="Eb/N0 (dB)" yLabel="BER" yMin={1e-6} yMax={0.5}
+                series={Object.entries(e5.ber_curves).flatMap(([m, pts]: [string, any]) => [
+                  { name: `${m} theory`, color: colors[m], dashed: true, points: pts.map((p: any) => [p.ebn0_db, p.ber_theory]) },
+                  { name: `${m} sim`, color: colors[m], dots: true, points: pts.filter((p: any) => p.errors > 0).map((p: any) => [p.ebn0_db, p.ber_sim]) },
+                ])} />
+              <LineChart height={240} logX xLabel="distance (m)" yLabel="frame error rate" yMin={0} yMax={1}
+                xFmt={(v) => `${v / 1000}k`}
+                series={[
+                  { name: "theory (link budget + BER)", color: "#fbbf24", dashed: true, points: e5.per_vs_distance.map((p: any) => [p.distance_m, p.per_theory]) },
+                  { name: "simulated frames", color: "#22d3ee", dots: true, points: e5.per_vs_distance.map((p: any) => [p.distance_m, p.per_sim]) },
+                ]} />
+            </div>
+            <p className="sub" style={{ color: "var(--muted)" }}>
+              Largest relative BER deviation (points with ≥ 50 errors): {Object.entries(e5.max_relative_ber_error_where_errors_ge_50).map(([k, v]) => `${k} ${pct(v as number)}`).join(" · ")}.
+              The 16-QAM curve uses the nearest-neighbour approximation, which is not exact at low Eb/N0.
+            </p>
+          </Card>
+        )}
+      </div>
+    </>
+  );
+}
+
+function ScatterOverlay({ xs, ys, color }: { xs: number[]; ys: number[]; color: string }) {
+  // Coordinates replicate LineChart's internal mapping for x ∈ [-4, 24], y ∈ [-10, 35]
+  const W = 560;
+  const H = 220;
+  const p = { l: 56, r: 14, t: 12, b: 38 };
+  const X = (v: number) => p.l + ((v + 4) / 28) * (W - p.l - p.r);
+  const Y = (v: number) => p.t + (1 - (Math.max(-10, Math.min(35, v)) + 10) / 45) * (H - p.t - p.b);
+  return <g>{xs.map((x, i) => <circle key={i} cx={X(x)} cy={Y(ys[i])} r={1.8} fill={color} opacity={0.55} />)}</g>;
+}

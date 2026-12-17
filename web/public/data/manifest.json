@@ -1,0 +1,54 @@
+{
+  "openrf_version": "0.1.0",
+  "window": 4096,
+  "hop": 2048,
+  "overlap": 0.5,
+  "validation": {
+    "n": 480,
+    "PASS": 450,
+    "WARN": 30,
+    "FAIL": 0
+  },
+  "n_recordings": 480,
+  "n_windows": 14880,
+  "feature_columns": [
+    "power_db",
+    "papr_db",
+    "amp_std",
+    "amp_kurtosis",
+    "c20",
+    "c40",
+    "c42",
+    "spectral_flatness",
+    "occupied_bw_frac",
+    "peak_to_median_db",
+    "spectral_peaks",
+    "inst_freq_std",
+    "snr_psd_db",
+    "snr_m2m4_db"
+  ],
+  "label_columns": [
+    "modulation",
+    "snr_db",
+    "interference"
+  ],
+  "provenance": [
+    "SIMULATED"
+  ],
+  "class_counts": {
+    "AM": 78,
+    "BPSK": 74,
+    "FM": 72,
+    "QAM16": 69,
+    "FSK2": 67,
+    "QPSK": 60,
+    "OOK": 60
+  },
+  "raw_bytes": 251658240,
+  "parquet_bytes": 1904443,
+  "timings_s": {
+    "validate": 5.544,
+    "features": 30.581
+  },
+  "total_s": 39.443
+}
