@@ -39,6 +39,16 @@ All notable changes are recorded here. The format follows
 - Validation verifies `core:sha512` when present and checks that annotations fit the data, so a
   file truncated on a sample boundary now fails instead of passing.
 
+- End-to-end tests (`tests/test_e2e.py`, marker `e2e`): corpus → pipeline → `experiments
+  --fast` → `export-web` through the real CLI in a temporary directory, with checksum, schema and
+  run-twice determinism checks. Nothing in the repository is written.
+- `schemas/experiments.schema.json`, shared by the Python tests and a new Vitest suite: every
+  field the Research page reads is required.
+- Playwright browser tests (`web/e2e`, `make e2e`) on the static build and on `openrf serve`
+  serving a fresh chain's output, and a CI job that runs them.
+- `openrf experiments --out/--fast`, `openrf export-web --experiments/--out`, and the
+  `OPENRF_DATA` / `OPENRF_EXPERIMENTS` environment variables for the API.
+
 ### Fixed
 
 - Validation no longer crashes on metadata that is valid JSON but not an object.
@@ -48,6 +58,13 @@ All notable changes are recorded here. The format follows
 - `clean()` returns zeros, flagged `degenerate`, for a constant or silent signal. It used to scale
   the rounding error left by DC removal up to unit power.
 - The Pipeline page said the corpus warnings were DC offsets; 16 of the 30 are clipping.
+- `results.json` files are strict JSON: an undefined metric is written as null. EXP-004 on a
+  small corpus wrote a bare `NaN`, which a browser's `JSON.parse` rejects, blanking the Research
+  page.
+- Random forests predict on one thread. Parallel prediction summed trees in completion order, so
+  EXP-002's results changed in the last digit from run to run; they are now byte-reproducible
+  (the committed values moved by about 1e-16; the report is unchanged).
+- `vite preview` no longer forwards `/api` to port 8000, so it behaves like static hosting.
 - A recording kept with a non-finite-samples warning put NaN into `power_db` for the windows
   touching those samples; raw power is now measured over finite samples only.
 - A constant recording was kept as WARN and produced meaningless features; it now fails with

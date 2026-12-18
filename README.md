@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 180 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 193 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -145,6 +145,7 @@ git clone https://github.com/skalaliya/openrf-intelligence-lab.git
 cd openrf-intelligence-lab
 make install          # uv sync + npm ci
 make check            # ruff, mypy --strict, pytest, web typecheck/lint/tests/build
+make e2e              # CLI chain in a temp dir, then Playwright on the static build and live API
 ```
 
 Run the lab with the Python engine:
@@ -220,9 +221,17 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
   test fails if the document and the code disagree, and recordings that are kept with a warning
   are run through the pipeline to check that every feature value is finite. The validator and the cleaner are at 100 %
   line and branch coverage.
+- **13 end-to-end tests** run corpus → pipeline → experiments → export through the real CLI in a
+  temporary directory, check the manifest's checksums against the raw files and every result
+  against a [shared JSON schema](schemas/experiments.schema.json), and run the chain twice:
+  outputs must be identical apart from timing fields.
+- **20 browser tests** (Playwright) open every page against the static build and against
+  `openrf serve` serving the chain's output, check the REST endpoints, the WebSocket stream and
+  the SIMULATED badge, and fail on any console error.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
-- **CI** runs ruff, `mypy --strict`, pytest with coverage, and the web typecheck, lint, tests and
-  build on every push.
+- **CI** runs ruff, `mypy --strict`, pytest with a coverage floor, the web typecheck, lint,
+  tests and build, and the browser end-to-end job on every push. Breaking any stage, from corpus
+  generation to a rendered page, fails it.
 
 ## Hardware programme
 

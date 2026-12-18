@@ -33,8 +33,11 @@ uvx pre-commit install            # hooks from .pre-commit-config.yaml, ruff pin
 
 - `uv run ruff check . && uv run ruff format --check .`
 - `uv run mypy src`
-- `uv run pytest` (add `-m "not dl"` to skip the PyTorch tests if you have not run `uv sync --group dl`)
+- `uv run pytest` (add `-m "not dl"` to skip the PyTorch tests if you have not run `uv sync --group dl`,
+  and `-m "not e2e"` to skip the ~20 s end-to-end chain)
 - `cd web && npm run typecheck && npm run lint && npm test && npm run build`
+- `make e2e` for a change that touches the API, the exporter or a page: it runs the CLI chain in a
+  temporary directory, then Playwright against the static build and against `openrf serve`
 - If you changed physics shared by Python and the browser engine, regenerate the parity fixtures
   (`uv run python scripts/gen_parity_fixtures.py`) and make sure the Vitest parity suite passes.
 - If you changed an experiment, rerun it (`uv run openrf experiments --only EXP-00X`) and commit
