@@ -148,7 +148,8 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
             <p className="callout" style={{ marginTop: 12 }}>
               Shuffling <code>power_db</code> costs nothing, yet a gain change the simulator never produced collapses the 14-feature
               model: a value far outside training drags every RBF kernel distance. Without it, accuracy does not move at any gain.
-              Dropping it also gains about two points on validation, in three of five re-splits. No PCA projection beats the plain SVM.
+              On the confirmation corpus the two models are equally accurate (the two-point validation gain did not replicate), and
+              the collapse reproduces. So power_db buys no accuracy and costs robustness. No PCA projection beats the plain SVM.
             </p>
           </Card>
         )}

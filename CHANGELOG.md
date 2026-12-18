@@ -30,7 +30,9 @@ All notable changes are recorded here. The format follows
   gain-shift stress test for the EXP-001 SVM, over five train/validation re-splits that never
   touch the main test split. Decision rules are fixed in code before the run. The frozen choice
   (13 features, no `power_db`, no PCA) is scored once on the confirmation corpus with
-  `openrf experiments --only EXP-008 --confirm`, which refuses to run twice.
+  `openrf experiments --only EXP-008 --confirm`, which refuses to run twice. There it scores
+  88.7 % against 88.4 % for all 14 features (not significant), and it is immune to a ±20 dB gain
+  shift that drops the 14-feature model to 36–43 %.
 - `openrf.ml.analysis` module, `make features`, `features.shift_gain`, and 9 tests, including one
   that re-extracts scaled I/Q to show that a gain change moves only `power_db`.
 - EXP-008 on the lab's Research page: the gain-shift curve, the PCA sweep and permutation

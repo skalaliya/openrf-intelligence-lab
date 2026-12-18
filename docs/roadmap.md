@@ -102,7 +102,9 @@ it is. If PCA loses, it is written up as a negative result, as EXP-004 was.
 **Done** in the phase 2 pull request. The main test split was not used. On validation,
 dropping `power_db` raises mean accuracy from 84.3 % to 86.6 % over five re-splits (it helps in
 three of them), so rule R1 drops it. The gain-shift test is the stronger evidence: the 14-feature
-model falls to 35–42 % at ±20 dB, and the 13-feature model does not move. PCA does not help, as hypothesis 2 predicted. Report:
+model falls to 35–42 % at ±20 dB, and the 13-feature model does not move. On the confirmation
+corpus, scored once, the robustness result reproduces (36–43 % at ±20 dB), but the accuracy gain
+does not: 88.7 % vs 88.4 %, not significant. PCA does not help, as hypothesis 2 predicted. Report:
 [EXP-008](../experiments/EXP-008-feature-analysis/).
 
 ### Phase 3 · EXP-009 Unsupervised structure: what do clusters find? (depends on: phase 1)

@@ -1303,5 +1303,101 @@
       }
     }
   },
-  "confirmation": null
+  "confirmation": {
+    "date": "2026-12-18",
+    "corpus": {
+      "windows": 14880,
+      "recordings": 480
+    },
+    "trained_on": {
+      "windows": 11904,
+      "recordings": 384
+    },
+    "frozen": {
+      "config": "13 features, no power_db",
+      "accuracy": 0.8870295698924732,
+      "ci95_recording_bootstrap": [
+        0.8638306451612904,
+        0.9097479838709678
+      ],
+      "gain_shift": [
+        {
+          "shift_db": -20.0,
+          "accuracy": 0.8870295698924732
+        },
+        {
+          "shift_db": -10.0,
+          "accuracy": 0.8870295698924732
+        },
+        {
+          "shift_db": -3.0,
+          "accuracy": 0.8870295698924732
+        },
+        {
+          "shift_db": 0.0,
+          "accuracy": 0.8870295698924732
+        },
+        {
+          "shift_db": 3.0,
+          "accuracy": 0.8870295698924732
+        },
+        {
+          "shift_db": 10.0,
+          "accuracy": 0.8870295698924732
+        },
+        {
+          "shift_db": 20.0,
+          "accuracy": 0.8870295698924732
+        }
+      ]
+    },
+    "reference": {
+      "config": "all 14 features",
+      "accuracy": 0.883736559139785,
+      "ci95_recording_bootstrap": [
+        0.8598756720430107,
+        0.9066549059139785
+      ],
+      "gain_shift": [
+        {
+          "shift_db": -20.0,
+          "accuracy": 0.4342741935483871
+        },
+        {
+          "shift_db": -10.0,
+          "accuracy": 0.7487903225806452
+        },
+        {
+          "shift_db": -3.0,
+          "accuracy": 0.8674731182795699
+        },
+        {
+          "shift_db": 0.0,
+          "accuracy": 0.883736559139785
+        },
+        {
+          "shift_db": 3.0,
+          "accuracy": 0.8682795698924731
+        },
+        {
+          "shift_db": 10.0,
+          "accuracy": 0.7497983870967742
+        },
+        {
+          "shift_db": 20.0,
+          "accuracy": 0.36418010752688174
+        }
+      ]
+    },
+    "frozen_minus_reference": {
+      "acc_a": 0.8870295698924732,
+      "acc_b": 0.883736559139785,
+      "delta": 0.003293010752688172,
+      "ci95": [
+        -0.010551075268817205,
+        0.01747311827956989
+      ],
+      "significant": false
+    }
+  }
 }

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Complete. Hypotheses 1 and 2 **supported** on validation; confirmation-corpus result in the generated block |
+| **Status** | Complete. Robustness claim **confirmed**; the validation accuracy gain **did not replicate**. Hypothesis 2 supported |
 | **Data** | Simulated corpus, 480 SigMF recordings, provenance `SIMULATED`; confirmation corpus of 480 more |
 | **Code** | [`src/openrf/ml/analysis.py`](../../src/openrf/ml/analysis.py) → `exp008_feature_analysis`, `exp008_confirm` |
 | **Reproduce** | `uv run openrf experiments --only EXP-008`, then once: `make confirm && uv run openrf experiments --only EXP-008 --confirm` |
@@ -136,16 +136,35 @@ Standardise → PCA(k) → the same SVM. At full dimension PCA is a rotation, to
 | 13 | 99.7% | 0.839 ± 0.042 | 0.866 ± 0.018 |
 | 14 | 100.0% | 0.843 ± 0.040 | — |
 
-### Confirmation corpus
+### Confirmation corpus (scored once, 2026-12-18)
 
-Not scored yet. Run `uv run openrf experiments --only EXP-008 --confirm` once the decision above is committed.
+Both models trained on the 384 development recordings, scored on 480 confirmation recordings / 14880 windows never used before.
+
+| model | accuracy | 95% CI (recording bootstrap) |
+|---|---|---|
+| 13 features, no power_db | 0.887 | 0.864–0.910 |
+| all 14 features | 0.884 | 0.860–0.907 |
+
+Frozen − reference: +0.33 points (95% CI -1.06 to +1.75), not significant.
+
+Gain shift on the confirmation corpus:
+
+| gain shift (dB) | 13 features, no power_db | all 14 features |
+|---|---|---|
+| -20 | 0.887 | 0.434 |
+| -10 | 0.887 | 0.749 |
+| -3 | 0.887 | 0.867 |
+| +0 | 0.887 | 0.884 |
+| +3 | 0.887 | 0.868 |
+| +10 | 0.887 | 0.750 |
+| +20 | 0.887 | 0.364 |
 <!-- RESULTS:END -->
 
 ## Interpretation
 
 Written after the run; every number is in the generated block above.
 
-**Hypothesis 1 is supported on validation.** Removing `power_db` does not hurt. It raises mean
+**Hypothesis 1 is supported on validation, but read the confirmation result below.** Removing `power_db` does not hurt. It raises mean
 validation accuracy from 84.3 % to 86.6 % and halves the spread across seeds (± 4.0 to
 ± 1.8 points). The effect depends on the split: it helps in three of the five (+6.8, +4.2 and
 +3.6 points) and costs a little in two (−0.5 and −2.8). Seed 0, the EXP-001 split, is one of the
@@ -162,6 +181,15 @@ that window far from every training window, so the kernel no longer tells the cl
 Without `power_db` the model does not move at any gain, by construction, because every other
 feature is computed after unit-power normalisation. A real receiver's gain will not stay in the
 simulator's 22 dB range. Rule R1 drops the feature.
+
+
+**On the confirmation corpus the accuracy gain did not replicate; the robustness finding did.**
+Scored once, after the decision was committed: 88.7 % without `power_db` vs 88.4 % with it, a
+difference of +0.3 points (95 % CI −1.1 to +1.8), not significant. The 2.2-point validation gain
+was mostly split-to-split noise. The gain-shift collapse, by contrast, reproduces almost exactly
+on 480 new recordings: the 14-feature model falls to 43 % at −20 dB and 36 % at +20 dB, while the
+13-feature model stays at 88.7 % at every gain. So the accurate summary is that `power_db` buys no
+accuracy and costs robustness. Dropping it is right for that reason alone.
 
 **Hypothesis 2 is supported.** No projection below full dimension beats the unprojected SVM. The
 best, k = 12 on the 13 features, reaches 86.3 % against 86.6 %. The first two components explain
