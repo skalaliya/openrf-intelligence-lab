@@ -4,7 +4,7 @@ Directory contract (the "medallion" layout, kept deliberately boring):
 
     data/raw/        immutable SigMF recordings (.sigmf-data + .sigmf-meta)
     data/interim/    validation reports, cleaning lineage (JSON per recording)
-    data/processed/  analytical tables (Parquet) + manifest.json
+    data/processed/  analytical tables (Parquet) + manifest.json + quarantine.json
 
 Raw data is never modified; everything downstream can be deleted and rebuilt
 with ``openrf pipeline``. The manifest records counts, durations, SHA-256 of
@@ -129,6 +129,7 @@ def run_pipeline(data_dir: Path, window: int = 4096, hop: int = 2048) -> dict[st
         "sha256": checksums,
     }
     (processed / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (processed / "quarantine.json").write_text(json.dumps(validate.quarantine(reports), indent=2))
     log.info(
         "pipeline_done",
         extra=kv(

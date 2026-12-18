@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 132 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 176 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -48,6 +48,8 @@ your browser, no install.
   right unit. EXP-002 measures exactly how much a careless split inflates results.
 - **Data engineering.** Deterministic corpus generation, an in-house SigMF reader/writer, schema
   validation, cleaning, feature extraction to Parquet, checksummed manifests and structured logs.
+  A written [data contract](docs/data-quality.md) says what every check does, and a quarantine
+  report lists every recording that did not pass.
 - **Full-stack delivery.** FastAPI REST and WebSocket backend, a React lab with real-time canvas
   views, and a TypeScript port of the simulator so the demo runs on static hosting.
 - **Engineering discipline.** Architecture decision records, provenance labels carried from
@@ -211,6 +213,12 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
   ones that alias past Nyquist, that a checkpoint whose hash does not match is refused, that
   learning-curve subsets are nested and early-stopping splits are grouped by recording, and the
   one-shot confirmation from saved checkpoints.
+- **44 data-quality tests** break a recording in each way the [data contract](docs/data-quality.md)
+  lists (truncated, empty, wrong size, all zeros, NaN, clipping, DC, wrong datatype, missing
+  sample rate or provenance, bad checksum) and assert the exact status and issue text. Property
+  tests (`hypothesis`) check that cleaning is finite, zero-mean, unit-power and idempotent. A
+  test fails if the document and the code disagree. The validator and the cleaner are at 100 %
+  line and branch coverage.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
 - **CI** runs ruff, `mypy --strict`, pytest with coverage, and the web typecheck, lint, tests and
   build on every push.

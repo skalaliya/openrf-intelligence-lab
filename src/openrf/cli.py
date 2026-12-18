@@ -217,6 +217,9 @@ def _cmd_export_web(a: argparse.Namespace) -> int:
         m = json.loads(manifest.read_text())
         m.pop("sha256", None)
         (out / "manifest.json").write_text(json.dumps(m, indent=2))
+    quarantine = Path(a.data) / "processed" / "quarantine.json"
+    if quarantine.exists():
+        shutil.copy(quarantine, out / "quarantine.json")
     sample = Path(a.data) / "processed" / "features_sample.csv"
     if sample.exists():
         shutil.copy(sample, out / "features_sample.csv")

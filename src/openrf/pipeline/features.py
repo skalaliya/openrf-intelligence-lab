@@ -65,24 +65,45 @@ FEATURE_COLUMNS: tuple[str, ...] = (
 )
 
 
+DEGENERATE_POWER_RATIO = float(np.finfo(np.float32).eps) ** 2
+"""Below this AC-to-total power ratio (about -138 dB) the signal varies by less than
+one float32 step around its DC level, so what is left after DC removal is rounding."""
+
+
 def clean(iq: ComplexArray) -> tuple[ComplexArray, dict[str, Any]]:
     """Replace non-finite samples, remove DC, normalise to unit power.
 
     Returns the cleaned signal and a dict describing what was changed (data
     lineage: every modification is recorded, none is silent).
+
+    A signal with no power left once DC is removed (empty, silent, constant,
+    or varying by less than float32 can resolve) has nothing to normalise: it
+    is returned as all zeros and flagged ``degenerate`` instead of having its
+    rounding error scaled up to unit power. See ``docs/data-quality.md``.
     """
     bad = ~(np.isfinite(iq.real) & np.isfinite(iq.imag))
-    x = iq.copy()
+    x = np.asarray(iq, dtype=np.complex128).copy()
     x[bad] = 0
+    if x.size == 0:
+        return x, {
+            "replaced_non_finite": 0,
+            "removed_dc_re": 0.0,
+            "removed_dc_im": 0.0,
+            "input_power_db": -300.0,
+            "degenerate": True,
+        }
     dc = complex(np.mean(x))
+    total = float(np.mean(np.abs(x) ** 2))
     x = filters.remove_dc(x)
     p = float(np.mean(np.abs(x) ** 2))
-    x = filters.normalize(x)
+    degenerate = p <= total * DEGENERATE_POWER_RATIO
+    x = np.zeros_like(x) if degenerate else filters.normalize(x)
     return x, {
         "replaced_non_finite": int(bad.sum()),
         "removed_dc_re": dc.real,
         "removed_dc_im": dc.imag,
         "input_power_db": 10 * np.log10(max(p, 1e-30)),
+        "degenerate": degenerate,
     }
 
 

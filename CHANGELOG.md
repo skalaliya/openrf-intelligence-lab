@@ -28,6 +28,26 @@ All notable changes are recorded here. The format follows
 - `deep.train` gains optional device, auxiliary-input and frequency-shift options; EXP-007
   behaviour is unchanged.
 - EXP-010 on the lab's Research page: accuracy per model and the learning curve.
+- Data quality contract (`docs/data-quality.md`): every validation check, its threshold, FAIL vs
+  WARN, its exact issue text, and what cleaning changes. A test keeps it in step with the code.
+- `tests/test_validation_faults.py`: fault injection for each rule, and an end-to-end check that
+  the pipeline quarantines a broken recording and never modifies raw files.
+- `tests/test_clean_properties.py`: property-based tests of `clean()` with `hypothesis` (new dev
+  dependency).
+- `data/processed/quarantine.json` lists every recording that did not PASS, with its issues. It
+  is served at `/api/quarantine`, exported by `openrf export-web`, and shown on the Pipeline page.
+- Validation verifies `core:sha512` when present and checks that annotations fit the data, so a
+  file truncated on a sample boundary now fails instead of passing.
+
+### Fixed
+
+- Validation no longer crashes on metadata that is valid JSON but not an object.
+- All-zero and all-NaN recordings no longer get a spurious "strong DC component (0.0 dBc)" issue
+  or a NaN clip fraction; an empty data file says "empty data file".
+- Schema failures give one stable line per field instead of the pydantic error dump.
+- `clean()` returns zeros, flagged `degenerate`, for a constant or silent signal. It used to scale
+  the rounding error left by DC removal up to unit power.
+- The Pipeline page said the corpus warnings were DC offsets; 16 of the 30 are clipping.
 - `.pre-commit-config.yaml`: optional git hooks that run the same `ruff check` and
   `ruff format --check` as `make lint`, using the ruff version locked in `uv.lock`.
 

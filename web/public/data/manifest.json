@@ -1,5 +1,5 @@
 {
-  "openrf_version": "0.1.0",
+  "openrf_version": "0.2.0a1",
   "window": 4096,
   "hop": 2048,
   "overlap": 0.5,
@@ -47,8 +47,8 @@
   "raw_bytes": 251658240,
   "parquet_bytes": 1904443,
   "timings_s": {
-    "validate": 5.544,
-    "features": 30.581
+    "validate": 3.258,
+    "features": 15.451
   },
-  "total_s": 39.443
+  "total_s": 21.567
 }
