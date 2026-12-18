@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 224 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 229 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -257,10 +257,11 @@ nothing bought yet) and checks that each instrument reaches the band of the stag
 ## Roadmap
 
 - **v0.1:** software vertical slice; simulated data; five experiments.
-- **v0.2 (in progress), "Evidence":** EXP-007 deep learning (done), a confirmation corpus
+- **v0.2.0, "Evidence":** EXP-007 deep learning (done), a confirmation corpus
   (done), feature ablation and PCA (EXP-008, done), clustering (EXP-009, done), a fused CNN + cumulant model
   and offset-invariant CNNs (EXP-010, done), a tested data-quality contract, end-to-end CI and a dated hardware bill of
-  materials (done). Full plan: [docs/roadmap.md](docs/roadmap.md).
+  materials, a [model card](docs/model-card.md) and `CITATION.cff` (all done). Full plan:
+  [docs/roadmap.md](docs/roadmap.md).
 - **v0.3:** validate the SoapySDR adapter on a commercial SDR (H0); first `RECORDED` corpus;
   EXP-006 sim-to-real gap; recording review checklist.
 - **v0.4:** timing recovery and Costas loop; open-set detection of unknown emitters.

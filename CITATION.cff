@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+type: software
+title: "OpenRF Intelligence Lab"
+abstract: >-
+  A receive-only RF research lab: a simulated signal chain from physics to machine learning,
+  pre-registered experiments on modulation classification, SNR estimation and interference
+  detection, and an interactive web lab. All results are on simulated data.
+authors:
+  - family-names: Kalaliya
+    given-names: Sam
+version: 0.2.0
+date-released: 2026-12-19
+license: Apache-2.0
+repository-code: "https://github.com/skalaliya/openrf-intelligence-lab"
+keywords:
+  - radio frequency
+  - software-defined radio
+  - signal processing
+  - modulation classification
+  - machine learning

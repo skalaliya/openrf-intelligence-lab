@@ -249,6 +249,19 @@ they are a floor.
   TypeScript. (CodeQL is done: added to `main` alongside phase 1.)
 - Release v0.2.0 with a changelog entry per experiment, and new screenshots.
 
+**Done** in the phase 8 pull request.
+- **Research page.** It now shows confusion matrices and SNR curves for EXP-010, and EXP-009's
+  clusters cross-tabulated against SNR and modulation. EXP-007 already had them. EXP-008's frozen
+  model is EXP-010's 13-feature SVM.
+- **Where the new figures come from.** `--diagnostics` re-scores the frozen checkpoints on
+  validation only. It reproduced every recorded per-seed accuracy exactly.
+- **Model card.** `docs/model-card.md` covers the frequency-shift ResNet, which EXP-010 selected,
+  and a test ties each of its figures to the results.
+- **Surprise in the model card.** The selected model's largest error is BPSK read as QPSK, not
+  QPSK vs 16-QAM.
+- **Release prep.** `CITATION.cff`, version 0.2.0, the changelog and new screenshots are ready.
+  The tag and the GitHub release follow the merge.
+
 ## Order of work
 
 ```mermaid
