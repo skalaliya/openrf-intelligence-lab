@@ -69,4 +69,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --strict-markers"
+markers = [
+  "dl: needs PyTorch (`uv sync --group dl`); deselect with -m \"not dl\"",
+]

@@ -31,6 +31,8 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
   const e3 = b["EXP-003-snr-estimation"];
   const e4 = b["EXP-004-interference-detection"];
   const e5 = b["EXP-005-link-validation"];
+  const e7 = b["EXP-007-deep-learning"];
+  const svm7 = "svm_features (EXP-001 reference)";
   const colors: Record<string, string> = { BPSK: "#22d3ee", QPSK: "#a78bfa", QAM16: "#f472b6", FSK2: "#34d399" };
 
   return (
@@ -70,6 +72,36 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
                   { name: "expert tree", color: "#64748b", dots: true, points: e1.accuracy_by_snr.expert.map((a: any) => [(a.lo + a.hi) / 2, a.accuracy]) },
                 ]} />
             </div>
+          </Card>
+        )}
+
+        {e7 && (
+          <Card id="EXP-007" title="Deep learning vs engineered features" q="Does a CNN on raw I/Q or on a spectrogram beat the 14 engineered features on unseen recordings?"
+            h="(1) A 1-D ResNet on raw I/Q matches or beats the SVM. (2) A spectrogram CNN struggles with BPSK / QPSK / 16-QAM, because a magnitude spectrogram discards phase.">
+            <BarChart highlight={e7.selected_deep_model}
+              data={Object.entries(e7.metrics).map(([k, v]: [string, any]) => ({ label: short(k), value: v.test_accuracy, err: v.test_accuracy_ci95, tone: k === svm7 ? "base" : undefined }))} fmt={pct} />
+            <div className="stats" style={{ marginTop: 10 }}>
+              <Stat label="Selected (on val)" value={short(e7.selected_deep_model)} />
+              <Stat label="Test accuracy" value={pct(e7.metrics[e7.selected_deep_model].test_accuracy)} sub={`95% CI ${pct(e7.metrics[e7.selected_deep_model].test_accuracy_ci95[0])}–${pct(e7.metrics[e7.selected_deep_model].test_accuracy_ci95[1])}`} />
+              <Stat label="Gain vs SVM" value={`${e7.metrics[e7.selected_deep_model].delta_vs_svm >= 0 ? "+" : ""}${(e7.metrics[e7.selected_deep_model].delta_vs_svm * 100).toFixed(1)} pts`} tone="warn"
+                sub={`paired 95% CI ${(e7.metrics[e7.selected_deep_model].delta_vs_svm_ci95[0] * 100).toFixed(1)} to ${(e7.metrics[e7.selected_deep_model].delta_vs_svm_ci95[1] * 100).toFixed(1)}: not yet significant`} />
+            </div>
+            <div className="grid g2" style={{ marginTop: 10 }}>
+              <div>
+                <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>Confusion, {short(e7.selected_deep_model)} (row-normalised %, test)</h4>
+                <Heatmap labels={e7.labels} matrix={e7.metrics[e7.selected_deep_model].confusion_matrix} />
+              </div>
+              <LineChart height={220} xLabel="SNR bin centre (dB)" yLabel="accuracy" yMin={0} yMax={1}
+                series={Object.entries(e7.metrics).map(([k, v]: [string, any], i) => ({
+                  name: short(k), color: ["#64748b", "#a78bfa", "#22d3ee"][i % 3], dots: true,
+                  points: v.accuracy_by_snr.map((a: any) => [(a.lo + a.hi) / 2, a.accuracy]),
+                }))} />
+            </div>
+            <p className="callout" style={{ marginTop: 12 }}>
+              The spectrogram CNN is the most accurate model so far, but most of its errors are QPSK and 16-QAM confused with
+              each other: they share a power spectrum. The raw-I/Q network did <b>worse</b> than the SVM, most likely because
+              it never learned to ignore carrier offset. Next: fuse the CNN with the cumulant features built for exactly that pair.
+            </p>
           </Card>
         )}
 

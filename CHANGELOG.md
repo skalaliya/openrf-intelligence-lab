@@ -13,6 +13,17 @@ All notable changes are recorded here. The format follows
   raw-I/Q ResNet 75.4 %.
 - `openrf.ml.deep` module, `openrf experiments --only EXP-007`, `make deep`, and model tests.
 - Optional `dl` dependency group with CPU-only PyTorch wheels; CI installs it.
+- EXP-007 on the lab's Research page: accuracy with intervals, the paired gain over the SVM,
+  confusion matrix and accuracy by SNR for all three models.
+- `docs/roadmap.md`: the v0.2 "Evidence" plan (confirmation corpus, EXP-008 to EXP-010,
+  data-quality contract, end-to-end CI, hardware bill of materials).
+- `dl` pytest marker: `uv run pytest -m "not dl"` skips the PyTorch tests.
+
+### Changed
+
+- Roadmap renumbered in the README and the lab: v0.2 is "Evidence"; first real captures move to
+  v0.3, advanced DSP to v0.4 and custom hardware to v0.5.
+- Fixed stale "five experiments" and "EXP-001…005" references.
 
 ## [0.1.1] - 2026-12-18
 
