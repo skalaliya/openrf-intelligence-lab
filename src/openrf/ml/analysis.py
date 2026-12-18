@@ -40,7 +40,6 @@ feature is dropped because it happened to rank last.
 from __future__ import annotations
 
 import datetime as dt
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -59,6 +58,8 @@ from openrf.ml.common import (
     SEEDS,
     X,
     assert_disjoint,
+    carried_confirmation,
+    confirmation_guard,
     group_split,
     load_confirmation,
     load_features,
@@ -306,49 +307,17 @@ def exp008_feature_analysis(
         },
         "decision": decision,
         "multi_seed": ms,
-        "confirmation": _carried_confirmation(out / EXP_DIR_NAME / "results.json", decision),
+        "confirmation": carried_confirmation(
+            out / EXP_DIR_NAME / "results.json", decision, ("features", "pca_k")
+        ),
     }
     write_results(out / EXP_DIR_NAME, results, render_markdown(results))
     return results
 
 
-def _carried_confirmation(path: Path, decision: dict[str, Any]) -> dict[str, Any] | None:
-    """Keep an earlier confirmation score when the development step is re-run.
-
-    Re-running development must not wipe the record that the confirmation
-    corpus was used, or ``--confirm`` would score it a second time. If the
-    frozen decision has changed since that score, refuse: the corpus has
-    already been seen.
-    """
-    if not path.exists():
-        return None
-    old: dict[str, Any] = json.loads(path.read_text())
-    conf: dict[str, Any] | None = old.get("confirmation")
-    if not conf:
-        return None
-    before = (old["decision"]["features"], old["decision"]["pca_k"])
-    if before != (decision["features"], decision["pca_k"]):
-        raise RuntimeError(
-            f"the confirmation corpus was scored on {conf['date']} for "
-            f"{old['decision']['config']!r}; this run would freeze {decision['config']!r}. "
-            "A changed decision cannot be confirmed on the same corpus"
-        )
-    return conf
-
-
 def exp008_confirm(data_dir: Path, out: Path = EXPERIMENTS_DIR) -> dict[str, Any]:
     """Score the frozen configuration once on the confirmation corpus."""
-    path = out / EXP_DIR_NAME / "results.json"
-    if not path.exists():
-        raise FileNotFoundError(
-            f"{path} not found: run `openrf experiments --only EXP-008` first to freeze a decision"
-        )
-    results: dict[str, Any] = json.loads(path.read_text())
-    if results.get("confirmation"):
-        raise RuntimeError(
-            "EXP-008 was already scored on the confirmation corpus on "
-            f"{results['confirmation']['date']}; it is scored once"
-        )
+    results = confirmation_guard(out / EXP_DIR_NAME / "results.json")
     d = results["decision"]
     frozen = Config(tuple(d["features"]), d["pca_k"])
     conf = load_confirmation(data_dir)

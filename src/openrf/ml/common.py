@@ -123,6 +123,49 @@ def load_confirmation(data_dir: Path) -> pd.DataFrame:
     return conf
 
 
+def carried_confirmation(
+    path: Path, decision: Mapping[str, Any], keys: Iterable[str]
+) -> dict[str, Any] | None:
+    """The confirmation record to keep when an experiment's development step is re-run.
+
+    Re-running development must not wipe the record that the confirmation
+    corpus was used, or the confirm step would score it a second time. If the
+    frozen decision (the fields named by ``keys``) has changed since that score,
+    refuse: the corpus has already been seen.
+    """
+    if not path.exists():
+        return None
+    old: dict[str, Any] = json.loads(path.read_text())
+    conf: dict[str, Any] | None = old.get("confirmation")
+    if not conf:
+        return None
+    keys = tuple(keys)
+    before = tuple(old["decision"][k] for k in keys)
+    if before != tuple(decision[k] for k in keys):
+        raise RuntimeError(
+            f"the confirmation corpus was scored on {conf['date']} for "
+            f"{old['decision'].get('config', before)!r}; this run would freeze "
+            f"{decision.get('config', '')!r}. "
+            "A changed decision cannot be confirmed on the same corpus"
+        )
+    return conf
+
+
+def confirmation_guard(path: Path) -> dict[str, Any]:
+    """Load a development results.json for the confirm step, refusing a second score."""
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} not found: run the experiment's development step first to freeze a decision"
+        )
+    results: dict[str, Any] = json.loads(path.read_text())
+    if results.get("confirmation"):
+        raise RuntimeError(
+            f"{results.get('id', 'this experiment')} was already scored on the confirmation "
+            f"corpus on {results['confirmation']['date']}; it is scored once"
+        )
+    return results
+
+
 def recording_bootstrap(
     df: pd.DataFrame, values: np.ndarray, n_boot: int = 2000, seed: int = 0
 ) -> tuple[float, float]:

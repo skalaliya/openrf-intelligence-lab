@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 113 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 122 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -64,7 +64,7 @@ marked explicitly so that design is never confused with a result.
 | Signal, channel, ADC and link simulation | **Software, tested** against closed-form theory |
 | DSP library (FFT, PSD, filters, estimators, demodulators) | **Software, tested** |
 | SigMF data pipeline → validated Parquet feature store | **Software, tested** |
-| ML experiments EXP-001 to EXP-005, EXP-007 (deep learning) and EXP-008 (feature analysis) | **Implemented**, on simulated data |
+| ML experiments EXP-001 to EXP-005, EXP-007 (deep learning), EXP-008 (feature analysis) and EXP-009 (clustering) | **Implemented**, on simulated data |
 | Interactive lab (Python engine + in-browser engine) | **Implemented**, parity-tested |
 | SoapySDR receive adapter | Code exists, **unvalidated** (not yet run on hardware) |
 | Custom LNA front end, I/Q down-converter + ADC | **Designed** on paper; not built |
@@ -80,7 +80,7 @@ Eight pages, each tied to code in this repository.
 | ![Signal path](docs/screenshots/overview.png) | ![Drone link](docs/screenshots/link.png) |
 | **Signal path.** Wave → antenna → filter/LNA → mixer → ADC → I/Q → DSP → features → ML, showing what is real in this release. | **Drone ↔ controller link.** A 10-step walkthrough of a generic bidirectional link: stick input → frame → modulation → path loss → demodulation → CRC, with a live link budget. |
 | ![ADC lab](docs/screenshots/adc.png) | ![Research](docs/screenshots/research.png) |
-| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Seven experiments with hypotheses, baselines, grouped splits and confidence intervals. |
+| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Eight experiments with hypotheses, baselines, grouped splits and confidence intervals. |
 
 The remaining pages cover a **spectrum analyser** with impairments and blind estimates compared to
 ground truth, a **monitoring station** (RX-only architecture and the hardware abstraction layer),
@@ -96,7 +96,7 @@ flowchart LR
     S3["SoapySDR · RX only"]
   end
   HAL --> DSP["openrf.dsp<br/>spectrum · PSD · estimators · demod"]
-  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…008"]
+  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…009"]
   DSP --> API["FastAPI<br/>REST + WebSocket"] --> UI["React lab"]
   ML --> UI
   TS["TypeScript engine<br/>(parity-tested port)"] -.-> UI
@@ -128,6 +128,7 @@ with the model selected on validation and the test set used once. Each report li
 | [EXP-005](experiments/EXP-005-link-validation/) | Does the simulator reproduce communication theory? | BER within 1.8–8.3 % of theory for BPSK, QPSK, 16-QAM and FSK; frame error rate follows the predicted cliff (0.46 simulated vs 0.48 predicted at 23 km). |
 | [EXP-007](experiments/EXP-007-deep-learning/) | Do CNNs that learn their own features beat the engineered ones? | Spectrogram CNN **91.1 %** (92.7 % per recording) vs 85.3 % for the SVM; +5.7 points, 95 % CI −0.6 to +12.9, so promising but not yet significant. Its errors are almost all QPSK ↔ 16-QAM, which a magnitude spectrogram cannot separate. A raw-I/Q ResNet did **worse** (75.4 %), most likely because it never learned invariance to carrier offset. |
 | [EXP-008](experiments/EXP-008-feature-analysis/) | Which features carry the signal, and does received power make the classifier fragile? | Received power (`power_db`) buys **no accuracy** and costs robustness. On a confirmation corpus scored once, the SVM scores 88.7 % without it vs 88.4 % with it (not significant), but a ±20 dB receiver gain change drops the 14-feature model to **36–43 %** while the 13-feature model does not move. The 2.2-point gain seen on validation did not replicate. PCA does not help. |
+| [EXP-009](experiments/EXP-009-unsupervised-structure/) | Without labels, does the feature space organise by modulation or by something else? | For k-means, by **SNR first**: its clusters agree with SNR bin at ARI 0.31 and with modulation at 0.17 on validation (random: 0), and 0.25 vs 0.18 on the confirmation corpus. A Gaussian mixture's weaker lean reversed on that corpus, so the pattern depends on the method. Below 5 dB most windows of every modulation share two noise-dominated clusters; above it, clusters become modulation-specific. Interference barely shapes them. Clustering is not used as a classifier. |
 
 These figures describe simulated data and make no claim about over-the-air performance. EXP-006,
 the sim-to-real gap, is planned for once the first receiver is validated.
@@ -173,6 +174,7 @@ it, and `--confirm` refuses to score the same corpus twice:
 uv run openrf experiments --only EXP-008             # freezes a decision on validation
 make confirm                                         # generate the confirmation corpus
 uv run openrf experiments --only EXP-008 --confirm   # once only; already done for this repo
+uv run openrf experiments --only EXP-009             # clustering (~4 min); --confirm likewise once
 ```
 
 Other commands:
@@ -201,6 +203,8 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
   re-extracting scaled I/Q), that EXP-008's development splits never touch test recordings, that
   its decision rules do what they say, and that the confirmation corpus is scored once, even if
   the development step is re-run.
+- **9 clustering tests** check the ARI, NMI and purity scores on data with a known answer (two
+  blobs, random clusters), that k is chosen without labels, and EXP-009's one-shot confirmation.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
 - **CI** runs ruff, `mypy --strict`, pytest with coverage, and the web typecheck, lint, tests and
   build on every push.
@@ -224,7 +228,7 @@ Design notes, calculations and test plans: [docs/hardware](docs/hardware/00-over
 
 - **v0.1:** software vertical slice; simulated data; five experiments.
 - **v0.2 (in progress), "Evidence":** EXP-007 deep learning (done), a confirmation corpus
-  (done), feature ablation and PCA (EXP-008, done), clustering (EXP-009), a fused CNN + cumulant model
+  (done), feature ablation and PCA (EXP-008, done), clustering (EXP-009, done), a fused CNN + cumulant model
   (EXP-010), a tested data-quality contract, end-to-end CI and a dated hardware bill of
   materials. Full plan: [docs/roadmap.md](docs/roadmap.md).
 - **v0.3:** validate the SoapySDR adapter on a commercial SDR (H0); first `RECORDED` corpus;
