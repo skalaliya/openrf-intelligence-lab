@@ -38,6 +38,14 @@ All notable changes are recorded here. The format follows
   is served at `/api/quarantine`, exported by `openrf export-web`, and shown on the Pipeline page.
 - Validation verifies `core:sha512` when present and checks that annotations fit the data, so a
   file truncated on a sample boundary now fails instead of passing.
+- Phase 7, hardware bill of materials: `docs/hardware/bom.csv` (23 rows, each price dated and
+  sourced, USD/GBP converted at a dated RBA rate) and `05-bill-of-materials.md`, whose totals are
+  generated from the CSV by `openrf bom` / `make bom`. `openrf.hardware.bom` checks that every
+  instrument's frequency range covers the band of each stage it is assigned to, and
+  `tests/test_bom.py` (31 tests) shows that check rejecting an RTL-SDR or a 1.5 GHz VNA on the
+  2.4 GHz front end. The 2.4 GHz receiver is the receive-only RigExpert Fobos SDR.
+- `.pre-commit-config.yaml`: optional git hooks that run the same `ruff check` and
+  `ruff format --check` as `make lint`, using the ruff version locked in `uv.lock`.
 
 - End-to-end tests (`tests/test_e2e.py`, marker `e2e`): corpus → pipeline → `experiments
   --fast` → `export-web` through the real CLI in a temporary directory, with checksum, schema and
@@ -70,8 +78,8 @@ All notable changes are recorded here. The format follows
 - A constant recording was kept as WARN and produced meaningless features; it now fails with
   "no signal besides DC (constant samples)". Windows of dead air are dropped, never imputed, and
   counted in the manifest's new `dropped_windows`.
-- `.pre-commit-config.yaml`: optional git hooks that run the same `ruff check` and
-  `ruff format --check` as `make lint`, using the ruff version locked in `uv.lock`.
+- Hardware docs no longer plan to test the 2.4 GHz front end with an RTL-SDR (to about 1.7 GHz)
+  or a NanoVNA (to about 1.5 GHz); `00-overview.md` now says which instrument tests which stage.
 
 ## [0.2.0-alpha.1] - 2026-12-18
 

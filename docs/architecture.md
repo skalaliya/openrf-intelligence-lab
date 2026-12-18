@@ -47,6 +47,7 @@ flowchart LR
 | `openrf.hal` | The `SampleSource` interface and its three implementations | Every source declares its provenance (`SIMULATED`, `RECORDED`, `LIVE`) and its validation status |
 | `openrf.pipeline` | Corpus generation, validation, cleaning, windowing, features | Raw → interim → processed; labels come from metadata, never from file names |
 | `openrf.ml` | Experiments with grouped splits, baselines and bootstrap CIs | Results are written to JSON and into each report's generated block |
+| `openrf.hardware` | The hardware bill of materials (`openrf bom`) | Prices are dated and sourced; an instrument must cover the band of each stage it tests |
 | `openrf.api` | FastAPI app: health, sources, analysis, link model, WebSocket stream | `transmit_capability: false` is part of the health response |
 | `web/` | React + TypeScript lab | Canvas for real-time views, SVG for charts, a TypeScript port of the simulator for the static demo |
 
