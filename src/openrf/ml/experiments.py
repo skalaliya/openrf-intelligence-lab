@@ -75,6 +75,15 @@ def _snr_bin_accuracy(df: pd.DataFrame, pred: np.ndarray) -> list[dict[str, Any]
     return out
 
 
+def _serial[M](model: M) -> M:
+    """Predict on one thread. Fitting a forest in parallel is deterministic (each tree has
+    its own seed), but parallel prediction sums the trees in completion order, which moves
+    the last bit of a float from run to run. One thread makes results byte-reproducible."""
+    if isinstance(model, RandomForestClassifier | RandomForestRegressor):
+        model.set_params(n_jobs=1)
+    return model
+
+
 def bootstrap_ci(test: pd.DataFrame, n_boot: int = 2000, seed: int = SEED) -> tuple[float, float]:
     """95% CI of window accuracy, resampling whole *recordings* (the unit of
     independence), not windows, so the interval is not over-confident."""
@@ -116,6 +125,7 @@ def exp001_modulation_classification(data_dir: Path, out: Path = EXPERIMENTS_DIR
             )
         else:
             model.fit(X(s.train), y_tr)
+            _serial(model)
             p_val, p_te = model.predict(X(s.val)), model.predict(X(s.test))
         m = {
             "val_accuracy": accuracy_score(y_val, p_val),
@@ -211,18 +221,26 @@ def exp002_leakage(data_dir: Path, out: Path = EXPERIMENTS_DIR, n_seeds: int = 5
     for seed in range(n_seeds):
         # classification
         tr, te = random_window_split(df, seed)
-        clf = RandomForestClassifier(200, random_state=seed, n_jobs=-1).fit(X(tr), tr["modulation"])
+        clf = _serial(
+            RandomForestClassifier(200, random_state=seed, n_jobs=-1).fit(X(tr), tr["modulation"])
+        )
         acc_rand = accuracy_score(te["modulation"], clf.predict(X(te)))
         s = group_split(df, seed)
         tr_g = pd.concat([s.train, s.val])
-        clf = RandomForestClassifier(200, random_state=seed, n_jobs=-1).fit(
-            X(tr_g), tr_g["modulation"]
+        clf = _serial(
+            RandomForestClassifier(200, random_state=seed, n_jobs=-1).fit(
+                X(tr_g), tr_g["modulation"]
+            )
         )
         acc_grp = accuracy_score(s.test["modulation"], clf.predict(X(s.test)))
         # regression on recording-constant SNR
-        reg = RandomForestRegressor(200, random_state=seed, n_jobs=-1).fit(X(tr), tr["snr_db"])
+        reg = _serial(
+            RandomForestRegressor(200, random_state=seed, n_jobs=-1).fit(X(tr), tr["snr_db"])
+        )
         mae_rand = mean_absolute_error(te["snr_db"], reg.predict(X(te)))
-        reg = RandomForestRegressor(200, random_state=seed, n_jobs=-1).fit(X(tr_g), tr_g["snr_db"])
+        reg = _serial(
+            RandomForestRegressor(200, random_state=seed, n_jobs=-1).fit(X(tr_g), tr_g["snr_db"])
+        )
         mae_grp = mean_absolute_error(s.test["snr_db"], reg.predict(X(s.test)))
         shared = (
             len(set(tr["recording_id"]) & set(te["recording_id"])) / te["recording_id"].nunique()
@@ -542,7 +560,13 @@ ALL: dict[str, Callable[..., dict[str, Any]]] = {
 }
 
 
-def run_all(data_dir: Path, out: Path = EXPERIMENTS_DIR) -> dict[str, dict[str, Any]]:
-    res = {k: f(data_dir, out) for k, f in ALL.items()}
-    res["EXP-005"] = exp005_link_validation(out)
+def run_all(
+    data_dir: Path, out: Path = EXPERIMENTS_DIR, fast: bool = False
+) -> dict[str, dict[str, Any]]:
+    """EXP-001 to EXP-005. ``fast`` shrinks the seed and bit counts for the end-to-end
+    test; the CLI only allows it with an output directory outside ``experiments/``."""
+    res = {k: f(data_dir, out) for k, f in ALL.items() if not (fast and k == "EXP-002")}
+    if fast:
+        res["EXP-002"] = exp002_leakage(data_dir, out, n_seeds=2)
+    res["EXP-005"] = exp005_link_validation(out, n_bits=20_000 if fast else 200_000)
     return res

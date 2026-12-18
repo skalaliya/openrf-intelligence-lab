@@ -29,3 +29,5 @@ data/models/
 .DS_Store
 *.log
 web/tsconfig.tsbuildinfo
+web/test-results/
+web/playwright-report/

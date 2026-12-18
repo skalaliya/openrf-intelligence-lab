@@ -541,6 +541,12 @@ def exp010_confirm(
 # ------------------------------------------------------------------ report
 
 
+def _n(v: float | None, spec: str) -> str:
+    """Format a value that may be undefined: a recall for a class absent from a split is
+    stored as null (results.json is strict JSON) and shown as a dash."""
+    return "—" if v is None else format(v, spec)
+
+
 def _pm(s: dict[str, float]) -> str:
     return f"{s['mean']:.3f} ± {s['std']:.3f}"
 
@@ -563,7 +569,7 @@ def render_markdown(r: dict[str, Any]) -> str:
                 [
                     ARM_NAMES[a],
                     _pm(r["accuracy"][a]),
-                    *[f"{r['recall'][a][lab]['mean']:.2f}" for lab in labels],
+                    *[_n(r["recall"][a][lab]["mean"], ".2f") for lab in labels],
                 ]
                 for a in r["arms"]
             ],
@@ -594,9 +600,10 @@ def render_markdown(r: dict[str, Any]) -> str:
         "### Primary comparisons on validation\n\n"
         f"- **P1** spectrogram CNN − SVM (13 features): {v['P1_delta'] * 100:+.2f} points "
         "(tested formally on the confirmation corpus).\n"
-        f"- **P2** fusion QPSK / 16-QAM recall {v['P2_fusion_recall']['QPSK']:.2f} / "
-        f"{v['P2_fusion_recall']['QAM16']:.2f}; other classes "
-        f"{v['P2_other_recall']['fusion']:.3f} vs {v['P2_other_recall']['spectrogram_cnn']:.3f} "
+        f"- **P2** fusion QPSK / 16-QAM recall {_n(v['P2_fusion_recall']['QPSK'], '.2f')} / "
+        f"{_n(v['P2_fusion_recall']['QAM16'], '.2f')}; other classes "
+        f"{_n(v['P2_other_recall']['fusion'], '.3f')} vs "
+        f"{_n(v['P2_other_recall']['spectrogram_cnn'], '.3f')} "
         f"for the spectrogram CNN: **{'met' if v['P2'] else 'not met'}**.\n"
         f"- **P3** best offset-invariant ResNet {v['P3_best_iq']:.3f} vs SVM "
         f"{r['accuracy']['svm_13']['mean']:.3f}: **{'met' if v['P3'] else 'not met'}**.",
@@ -619,8 +626,8 @@ def render_markdown(r: dict[str, Any]) -> str:
                         f"{s['accuracy']:.3f}",
                         f"{s['ci95_recording_bootstrap'][0]:.3f}–"
                         f"{s['ci95_recording_bootstrap'][1]:.3f}",
-                        f"{s['recall']['QPSK']:.2f}",
-                        f"{s['recall']['QAM16']:.2f}",
+                        _n(s["recall"]["QPSK"], ".2f"),
+                        _n(s["recall"]["QAM16"], ".2f"),
                     ]
                     for a, s in c["arms"].items()
                 ],
@@ -629,8 +636,9 @@ def render_markdown(r: dict[str, Any]) -> str:
             f"- **P1** spectrogram CNN − SVM: {p1['delta'] * 100:+.2f} points (95% CI "
             f"{p1['ci95'][0] * 100:+.2f} to {p1['ci95'][1] * 100:+.2f}), "
             f"**{'significant' if p1['significant'] else 'not significant'}**.\n"
-            f"- **P2** fusion QPSK / 16-QAM recall {cv['P2_fusion_recall']['QPSK']:.2f} / "
-            f"{cv['P2_fusion_recall']['QAM16']:.2f}: **{'met' if cv['P2'] else 'not met'}**. "
+            f"- **P2** fusion QPSK / 16-QAM recall {_n(cv['P2_fusion_recall']['QPSK'], '.2f')} / "
+            f"{_n(cv['P2_fusion_recall']['QAM16'], '.2f')}: "
+            f"**{'met' if cv['P2'] else 'not met'}**. "
             f"Fusion − spectrogram CNN {fs['delta'] * 100:+.2f} points (95% CI "
             f"{fs['ci95'][0] * 100:+.2f} to {fs['ci95'][1] * 100:+.2f}).\n"
             f"- **P3** best offset-invariant ResNet {cv['P3_best_iq']:.3f}: "

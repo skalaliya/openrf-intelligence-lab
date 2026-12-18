@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -33,9 +34,11 @@ from openrf.sim import drone_link as dl
 from openrf.sim.signals import Modulation
 
 ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / "data"
+# OPENRF_DATA / OPENRF_EXPERIMENTS point the server at another tree (the end-to-end
+# tests serve a corpus and results built in a temporary directory).
+DATA = Path(os.environ.get("OPENRF_DATA") or ROOT / "data")
 RAW = DATA / "raw"
-EXPERIMENTS = ROOT / "experiments"
+EXPERIMENTS = Path(os.environ.get("OPENRF_EXPERIMENTS") or ROOT / "experiments")
 WEB_DIST = ROOT / "web" / "dist"
 
 app = FastAPI(title="OpenRF Intelligence Lab API", version=__version__)

@@ -36,6 +36,7 @@ dev = [
     "pandas-stubs",
     "scipy-stubs",
     "hypothesis>=6.100",
+    "jsonschema>=4.23",
 ]
 # Deep learning (EXP-007). Optional: `uv sync --group dl`. CPU wheels keep the install small.
 dl = ["torch>=2.5"]
@@ -81,4 +82,5 @@ testpaths = ["tests"]
 addopts = "-q --strict-markers"
 markers = [
   "dl: needs PyTorch (`uv sync --group dl`); deselect with -m \"not dl\"",
+  "e2e: runs the full CLI chain in subprocesses (~1 min); deselect with -m \"not e2e\"",
 ]
