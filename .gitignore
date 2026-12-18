@@ -20,6 +20,7 @@ data/raw/*
 data/interim/*
 data/processed/*
 data/confirm/
+data/models/
 !data/**/.gitkeep
 
 # Local tooling / editor

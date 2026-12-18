@@ -5,6 +5,20 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- EXP-009: unsupervised structure. k-means and a Gaussian mixture, with k chosen without labels
+  (silhouette, BIC), compared with modulation, SNR bin and the interference flag. Scores are
+  chance-corrected (ARI, NMI above a shuffled baseline) over five re-splits that never touch the
+  main test split. k-means clusters follow SNR more than modulation, on validation and on the
+  confirmation corpus (scored once with `--confirm`); the Gaussian mixture's weaker lean
+  reverses there.
+- `openrf.ml.clustering` module, `make clusters`, a `figure.svg` written by the run, and 9 tests.
+- EXP-009 on the lab's Research page: a 2-D projection that can be coloured by modulation, SNR
+  bin, interference or cluster, and ARI against each labelling. New `ScatterChart` component.
+- `common.carried_confirmation` and `common.confirmation_guard`: the score-once rule shared by
+  EXP-008 and EXP-009.
+
 ## [0.2.0-alpha.1] - 2026-12-18
 
 Pre-release of the v0.2 "Evidence" milestone, covering roadmap phases 0–2. EXP-009, EXP-010, the
@@ -43,17 +57,6 @@ v0.2.0. Python package version: `0.2.0a1`.
   that re-extracts scaled I/Q to show that a gain change moves only `power_db`.
 - EXP-008 on the lab's Research page: the gain-shift curve, the PCA sweep and permutation
   importance.
-- EXP-009: unsupervised structure. k-means and a Gaussian mixture, with k chosen without labels
-  (silhouette, BIC), compared with modulation, SNR bin and the interference flag. Scores are
-  chance-corrected (ARI, NMI above a shuffled baseline) over five re-splits that never touch the
-  main test split. k-means clusters follow SNR more than modulation, on validation and on the
-  confirmation corpus (scored once with `--confirm`); the Gaussian mixture's weaker lean
-  reverses there.
-- `openrf.ml.clustering` module, `make clusters`, a `figure.svg` written by the run, and 9 tests.
-- EXP-009 on the lab's Research page: a 2-D projection that can be coloured by modulation, SNR
-  bin, interference or cluster, and ARI against each labelling. New `ScatterChart` component.
-- `common.carried_confirmation` and `common.confirmation_guard`: the score-once rule shared by
-  EXP-008 and EXP-009.
 - CodeQL code scanning (Python, TypeScript and the workflows themselves) on pushes and PRs to
   `main` and weekly, using the `security-extended` query suite.
 

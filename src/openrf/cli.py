@@ -7,6 +7,7 @@ openrf experiments --only EXP-007      # deep learning (needs `uv sync --group d
 openrf experiments --only EXP-008      # feature analysis on validation; freezes a decision
 openrf experiments --only EXP-008 --confirm   # score that decision once on the confirmation corpus
 openrf experiments --only EXP-009      # clustering on validation (--confirm likewise, once)
+openrf experiments --only EXP-010      # fusion + offset-invariant CNNs, 5 seeds (dl group; MPS)
 openrf simulate    --mod QPSK --snr 12 --out data/raw/demo
 openrf inspect     data/raw/rec_0001.sigmf-meta
 openrf link        --distance 2000 --mod QPSK
@@ -73,9 +74,26 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
     from openrf.ml import experiments as E
 
     data = Path(a.data)
-    if a.confirm and a.only not in ("EXP-008", "EXP-009"):
-        print("--confirm is only for EXP-008 and EXP-009")
+    if a.confirm and a.only not in ("EXP-008", "EXP-009", "EXP-010"):
+        print("--confirm is only for EXP-008, EXP-009 and EXP-010")
         return 2
+    if a.only == "EXP-010":
+        try:
+            from openrf.ml import deep, fusion
+        except ImportError:
+            print("EXP-010 needs PyTorch: run `uv sync --group dl` first")
+            return 1
+        try:
+            if a.confirm:
+                fusion.exp010_confirm(data, device=a.device)
+            else:
+                cfg = deep.TrainConfig(epochs=a.epochs, device=a.device)
+                fusion.exp010_closing_the_gaps(data, cfg=cfg)
+        except (FileNotFoundError, RuntimeError) as e:
+            print(f"error: {e}")
+            return 1
+        print("results written to experiments/*/results.json")
+        return 0
     if a.only in ("EXP-008", "EXP-009"):
         if a.only == "EXP-008":
             from openrf.ml.analysis import exp008_confirm as confirm
@@ -255,14 +273,21 @@ def main(argv: list[str] | None = None) -> int:
             "EXP-007",
             "EXP-008",
             "EXP-009",
+            "EXP-010",
         ],
     )
     c.add_argument(
         "--confirm",
         action="store_true",
-        help="EXP-008/009 only: score the frozen decision once on the confirmation corpus",
+        help="EXP-008/009/010 only: score the frozen decision once on the confirmation corpus",
     )
-    c.add_argument("--epochs", type=int, default=20, help="EXP-007 training epochs")
+    c.add_argument("--epochs", type=int, default=20, help="EXP-007/010 training epochs")
+    c.add_argument(
+        "--device",
+        default="auto",
+        choices=["auto", "cpu", "mps", "cuda"],
+        help="EXP-010 only: torch device (auto picks Apple's MPS when available)",
+    )
     c.set_defaults(fn=_cmd_experiments)
 
     c = sub.add_parser("simulate", help="write one simulated SigMF recording")
