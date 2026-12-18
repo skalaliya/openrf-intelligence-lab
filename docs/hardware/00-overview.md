@@ -30,6 +30,9 @@ for a result.
 
 All stages are **receive-only** ([ADR 0004](../adr/0004-receive-only-first.md)).
 
+For what someone needs to try the project today, from a browser to an RTL-SDR, see the
+README's [what you need](../../README.md#try-it-what-you-need).
+
 ## Validation plan per stage
 
 | Stage | First test | Reference | Pass criterion |

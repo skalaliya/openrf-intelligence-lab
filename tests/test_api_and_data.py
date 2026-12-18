@@ -129,3 +129,26 @@ def test_websocket_stream_updates_params() -> None:
         frames = [ws.receive_json() for _ in range(3)]
     assert all(f["provenance"] == "SIMULATED" for f in frames)
     assert frames[-1]["ground_truth"]["modulation"] == "FSK2"
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"modulation": "XYZ"}, {"sps": "abc"}, {"snr_db": "nan"}, {"snr_db": "inf"}],
+)
+def test_api_analyze_rejects_bad_params(params: dict[str, str]) -> None:
+    r = client.post("/api/analyze", json={"params": params, "n_samples": 2048})
+    assert r.status_code == 422
+    assert "invalid value" in r.json()["detail"]
+
+
+def test_websocket_survives_bad_messages() -> None:
+    with client.websocket_connect("/ws/stream") as ws:
+        ws.send_json({"params": {"modulation": "XYZ"}})
+        ws.send_json({"fps": "nan"})
+        ws.send_json({"params": {"modulation": "BPSK"}, "fps": 30})
+        msgs = [ws.receive_json() for _ in range(8)]
+    errors = [m["error"] for m in msgs if "error" in m]
+    assert any("modulation" in e for e in errors)
+    assert any("fps" in e for e in errors)
+    frames = [m for m in msgs if "error" not in m]
+    assert frames and frames[-1]["ground_truth"]["modulation"] == "BPSK"

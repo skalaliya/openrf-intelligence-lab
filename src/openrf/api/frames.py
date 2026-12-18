@@ -85,18 +85,47 @@ def build_frame(
     return frame
 
 
+def _coerce_param(key: str, value: Any, default: Any) -> Any:
+    """Convert one client-supplied parameter to its field's type.
+
+    Raises ``ValueError`` with a readable message for anything that cannot be used, so the
+    API can answer 422 (REST) or send an error frame (WebSocket) instead of crashing.
+    """
+    try:
+        if key == "modulation":
+            return Modulation(str(value).upper())
+        if key == "seed":
+            return None if value is None else int(value)
+        if isinstance(default, bool):
+            if not isinstance(value, bool):
+                raise TypeError
+            return value
+        if isinstance(default, int):
+            out_i = int(value)
+            if isinstance(value, float) and not np.isfinite(value):
+                raise ValueError
+            return out_i
+        if isinstance(default, float):
+            out_f = float(value)
+            if not np.isfinite(out_f):
+                raise ValueError
+            return out_f
+        if isinstance(default, str):
+            return str(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"invalid value for {key!r}: {value!r}") from None
+    return value
+
+
 def sim_config_from(params: dict[str, Any], base: SimConfig | None = None) -> SimConfig:
     from dataclasses import replace
 
     base = base or SimConfig()
-    valid = {
-        k: v for k, v in params.items() if k in SimConfig.__dataclass_fields__ and k != "extra"
-    }
-    if "modulation" in valid:
-        valid["modulation"] = Modulation(str(valid["modulation"]).upper())
-    for k in ("sps", "adc_bits"):
-        if k in valid:
-            valid[k] = int(valid[k])
+    valid: dict[str, Any] = {}
+    for k, v in params.items():
+        if k not in SimConfig.__dataclass_fields__ or k == "extra":
+            continue
+        valid[k] = _coerce_param(k, v, getattr(base, k))
     cfg = replace(base, **valid)
     # Guard rails: keep the demo responsive and physically sensible.
     cfg.adc_bits = int(np.clip(cfg.adc_bits, 1, 16))

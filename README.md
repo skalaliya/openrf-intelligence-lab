@@ -31,9 +31,10 @@ your browser, no install.
 | **Scope** | Full receive chain, from wave physics to ML, plus an eight-page interactive lab |
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
-| **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 229 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Experiments** | Nine studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
+| **Quality** | 234 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
+| **Try it** | In a browser now, on a laptop in minutes, on a real radio next: [what you need](#try-it-what-you-need) |
 
 ### What this project demonstrates
 
@@ -54,6 +55,23 @@ your browser, no install.
   views, and a TypeScript port of the simulator so the demo runs on static hosting.
 - **Engineering discipline.** Architecture decision records, provenance labels carried from
   source to screen, honest status reporting, and responsible-use boundaries written into the code.
+
+## Try it: what you need
+
+Three ways in, from a minute in a browser to a real radio. Each level adds to the one before.
+
+| Level | What you get | What you need | Time |
+|---|---|---|---|
+| **1 · Look** | All eight lab pages, live, on simulated signals | A modern web browser. Nothing to install, no account | Under a minute: **[open the lab](https://skalaliya.github.io/openrf-intelligence-lab/)** |
+| **2 · Run** | The Python engine behind the lab, the full data pipeline and every experiment, reproduced on your machine | A laptop on macOS or Linux (CI runs on Ubuntu), [uv](https://docs.astral.sh/uv/), Node.js 22 (or 20.19+), and about 2 GB of disk including PyTorch | About 2 min for the data and EXP-001…005; about 30 min for the deep-learning run (EXP-007) on a laptop CPU |
+| **3 · Listen** *(next milestone)* | The same pipeline on real over-the-air signals, receive only | An [RTL-SDR Blog V4](docs/hardware/05-bill-of-materials.md) with its dipole kit (about AUD 85, tunes 0.5–1766 MHz) and the SoapySDR driver for it | Not ready yet: the SoapySDR adapter has not been run on hardware |
+
+- **No GPU and no radio needed** for levels 1 and 2. PyTorch runs on the CPU, and everything is
+  simulated and labelled as such. The longest job, EXP-010 (five seeds × seven models), takes
+  about 2.5 h on Apple silicon.
+- **Level 3 never transmits.** The RTL-SDR is receive-only hardware, and OpenRF only opens a
+  receive stream. It tops out at 1.766 GHz, below the 2.4 GHz band of the drone-link model; the
+  [hardware programme](#hardware-programme) sets out the route there.
 
 ## Honest status
 
@@ -82,7 +100,7 @@ Eight pages, each tied to code in this repository.
 | ![Signal path](docs/screenshots/overview.png) | ![Drone link](docs/screenshots/link.png) |
 | **Signal path.** Wave → antenna → filter/LNA → mixer → ADC → I/Q → DSP → features → ML, showing what is real in this release. | **Drone ↔ controller link.** A 10-step walkthrough of a generic bidirectional link: stick input → frame → modulation → path loss → demodulation → CRC, with a live link budget. |
 | ![ADC lab](docs/screenshots/adc.png) | ![Research](docs/screenshots/research.png) |
-| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Eight experiments with hypotheses, baselines, grouped splits and confidence intervals. |
+| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Nine experiments with hypotheses, baselines, grouped splits and confidence intervals. |
 
 The remaining pages cover a **spectrum analyser** with impairments and blind estimates compared to
 ground truth, a **monitoring station** (RX-only architecture and the hardware abstraction layer),
@@ -90,18 +108,36 @@ the **data pipeline**, and the **hardware roadmap**.
 
 ## Architecture
 
+Everything up to the API is Python and runs on your machine. The lab runs in the browser, and
+takes its numbers from whichever engine is available.
+
 ```mermaid
-flowchart LR
-  subgraph HAL["Sample sources"]
-    S1["Simulated"]
-    S2["SigMF file"]
-    S3["SoapySDR · RX only"]
+flowchart TB
+  subgraph PY["Python · runs on your machine"]
+    direction LR
+    subgraph HAL["Sample sources"]
+      direction TB
+      S1["Simulated"]
+      S2["SigMF file"]
+      S3["SoapySDR · RX only<br/>(unvalidated)"]
+    end
+    SIGMF["SigMF recordings<br/>data/raw"]
+    PIPE["openrf.pipeline<br/>validate · clean · features"]
+    PQ["Parquet<br/>data/processed"]
+    ML["openrf.ml<br/>EXP-001…010"]
+    DSP["openrf.dsp<br/>spectrum · PSD · estimators · demod"]
+    API["FastAPI · REST + WebSocket<br/>local only: make serve"]
+    S1 --> SIGMF --> PIPE --> PQ --> ML
+    HAL --> DSP --> API
   end
-  HAL --> DSP["openrf.dsp<br/>spectrum · PSD · estimators · demod"]
-  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…009"]
-  DSP --> API["FastAPI<br/>REST + WebSocket"] --> UI["React lab"]
-  ML --> UI
-  TS["TypeScript engine<br/>(parity-tested port)"] -.-> UI
+  subgraph WEB["Browser · GitHub Pages or local"]
+    direction LR
+    TS["TypeScript engine<br/>parity-tested port · used on GitHub Pages"]
+    UI["React lab · 8 pages"]
+    TS -.-> UI
+  end
+  API --> UI
+  ML -- "results" --> UI
 ```
 
 - **Two engines.** With the backend running, every number comes from Python over a WebSocket.
@@ -142,7 +178,8 @@ the sim-to-real gap, is planned for once the first receiver is validated.
 
 ## Quick start
 
-Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 (or 20.19+).
+Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 (or 20.19+). See
+[what you need](#try-it-what-you-need) for disk, time and hardware.
 
 ```bash
 git clone https://github.com/skalaliya/openrf-intelligence-lab.git

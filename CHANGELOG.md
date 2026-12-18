@@ -5,6 +5,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The API now rejects malformed simulation parameters (unknown modulation, non-numeric or
+  non-finite values) with a 422 instead of a 500, and the `/ws/stream` WebSocket answers a bad
+  message with an error frame and keeps streaming instead of closing. A non-finite `fps` is
+  refused rather than turning the stream into a busy loop. Five new tests.
+- README counts brought up to date: nine experiments, `EXP-001…010` in the architecture
+  diagram, 234 Python tests.
+
 ## [0.2.0] - 2026-12-19
 
 The v0.2 "Evidence" milestone, roadmap phases 0–8. Python package version `0.2.0`. Every result
