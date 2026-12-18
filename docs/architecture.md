@@ -37,6 +37,17 @@ flowchart LR
   EXPS --> WEB
 ```
 
+## Where it runs
+
+| Setting | Engine behind the numbers | Backend |
+|---|---|---|
+| [GitHub Pages](https://skalaliya.github.io/openrf-intelligence-lab/) | TypeScript port of the simulator, in the visitor's browser; CI holds it to Python reference values | None: Pages serves static files only |
+| Local, `make serve` | Python, over a WebSocket | FastAPI on `127.0.0.1:8000`, reachable only from the same machine by default |
+
+Experiment results reach both as committed JSON (`openrf export-web` copies them into the web
+app). What each setting needs, from a browser to an RTL-SDR, is in the README's
+[what you need](../README.md#try-it-what-you-need).
+
 ## Packages
 
 | Package | Responsibility | Key ideas |

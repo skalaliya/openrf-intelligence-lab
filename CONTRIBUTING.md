@@ -15,6 +15,9 @@ pull requests are welcome, especially fixes to the physics, the DSP and the docu
 
 ## Development setup
 
+You need [uv](https://docs.astral.sh/uv/), Node.js 22 (or 20.19+) and about 2 GB of disk; no GPU
+or radio. Details: [what you need](README.md#try-it-what-you-need).
+
 ```bash
 uv sync                           # Python 3.12 environment from uv.lock
 cd web && npm ci && cd ..         # web app dependencies
