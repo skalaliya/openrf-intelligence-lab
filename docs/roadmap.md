@@ -65,7 +65,9 @@ and 5 are independent of each other once phase 1 has landed.
   returns an interval containing zero for identical predictions; `multi_seed` is deterministic.
 
 **Done when:** any experiment can report "validation / original test / confirmation" with one
-flag.
+flag. **Done** in the phase 1 pull request: `make confirm`, `openrf.ml.common`
+(`recording_bootstrap`, `paired_bootstrap`, `multi_seed`, `load_confirmation`) and the ledger in
+`experiments/REGISTER.md`.
 
 ### Phase 2 · EXP-008 Feature analysis: ablation, importance and PCA (depends on: phase 1)
 

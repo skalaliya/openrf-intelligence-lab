@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,15 @@ from openrf.pipeline.features import FEATURE_COLUMNS
 
 ROOT = Path(__file__).resolve().parents[3]
 EXPERIMENTS_DIR = ROOT / "experiments"
+
+# The confirmation corpus: same generator as the main corpus, a seed that was
+# never used for model development, and its own recording-ID prefix. It is
+# scored once per experiment, after every decision has been frozen on the
+# validation split (see "Test-use ledger" in experiments/REGISTER.md).
+CONFIRM_SEED = 2026
+CONFIRM_PREFIX = "conf"
+CONFIRM_SUBDIR = "confirm"
+SEEDS = (0, 1, 2, 3, 4)
 
 
 @dataclass(slots=True)
@@ -67,6 +77,103 @@ def X(df: pd.DataFrame, cols: tuple[str, ...] = FEATURE_COLUMNS) -> np.ndarray:
 
 def load_features(data_dir: Path) -> pd.DataFrame:
     return pd.read_parquet(data_dir / "processed" / "features.parquet")
+
+
+def assert_disjoint(*frames: pd.DataFrame) -> None:
+    """Raise if any recording appears in more than one of ``frames``."""
+    seen: dict[str, int] = {}
+    for i, df in enumerate(frames):
+        for rid in df["recording_id"].unique():
+            if rid in seen and seen[rid] != i:
+                raise ValueError(f"recording {rid} appears in sets {seen[rid]} and {i}")
+            seen[str(rid)] = i
+
+
+def load_confirmation(data_dir: Path) -> pd.DataFrame:
+    """Feature windows of the confirmation corpus in ``data_dir/confirm``.
+
+    Checked against the main corpus: a shared recording ID means the two were
+    not generated independently, and the confirmation score would be a leak.
+    """
+    path = data_dir / CONFIRM_SUBDIR / "processed" / "features.parquet"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"no confirmation corpus at {path.parent}; run `make confirm` first"
+        )
+    conf = pd.read_parquet(path)
+    main = data_dir / "processed" / "features.parquet"
+    if main.exists():
+        assert_disjoint(pd.read_parquet(main, columns=["recording_id"]), conf)
+    return conf
+
+
+def recording_bootstrap(
+    df: pd.DataFrame, values: np.ndarray, n_boot: int = 2000, seed: int = 0
+) -> tuple[float, float]:
+    """95 % interval of the window-weighted mean of ``values``, resampling whole
+    recordings (the unit of independence), so the interval is not over-confident.
+
+    ``values`` is one number per row of ``df``: 1/0 for correct, or a paired
+    difference such as ``correct_a - correct_b``.
+    """
+    if len(values) != len(df):
+        raise ValueError(f"{len(values)} values for {len(df)} windows")
+    per = (
+        df.assign(_v=np.asarray(values, dtype=np.float64))
+        .groupby("recording_id")["_v"]
+        .agg(["sum", "count"])
+        .to_numpy()
+    )
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(per), size=(n_boot, len(per)))
+    stat = per[idx, 0].sum(axis=1) / per[idx, 1].sum(axis=1)
+    return float(np.quantile(stat, 0.025)), float(np.quantile(stat, 0.975))
+
+
+def paired_bootstrap(
+    df: pd.DataFrame,
+    correct_a: np.ndarray,
+    correct_b: np.ndarray,
+    n_boot: int = 2000,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Accuracy difference A − B on the same windows, with a recording-level
+    95 % interval. ``significant`` means the interval excludes zero."""
+    a = np.asarray(correct_a, dtype=np.float64)
+    b = np.asarray(correct_b, dtype=np.float64)
+    diff = a - b
+    lo, hi = recording_bootstrap(df, diff, n_boot, seed)
+    return {
+        "acc_a": float(a.mean()),
+        "acc_b": float(b.mean()),
+        "delta": float(diff.mean()),
+        "ci95": (lo, hi),
+        "significant": bool(lo > 0 or hi < 0),
+    }
+
+
+def multi_seed(
+    fn: Callable[[int], Mapping[str, float]], seeds: Iterable[int] = SEEDS
+) -> dict[str, Any]:
+    """Run ``fn(seed)`` for each seed and summarise every metric it returns.
+
+    Reports mean, sample standard deviation and min/max, plus the per-seed
+    rows, so a single lucky seed cannot carry a claim.
+    """
+    rows = [{"seed": s, **{k: float(v) for k, v in fn(s).items()}} for s in seeds]
+    if not rows:
+        raise ValueError("no seeds")
+    keys = [k for k in rows[0] if k != "seed"]
+    summary = {}
+    for k in keys:
+        v = np.array([r[k] for r in rows])
+        summary[k] = {
+            "mean": float(v.mean()),
+            "std": float(v.std(ddof=1)) if len(v) > 1 else 0.0,
+            "min": float(v.min()),
+            "max": float(v.max()),
+        }
+    return {"seeds": [r["seed"] for r in rows], "per_seed": rows, "summary": summary}
 
 
 def write_results(exp_dir: Path, results: dict[str, Any], results_md: str) -> None:

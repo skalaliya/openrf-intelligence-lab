@@ -54,11 +54,13 @@ class Scenario:
     seed: int
 
 
-def draw_scenario(i: int, rng: np.random.Generator, interference_rate: float) -> Scenario:
+def draw_scenario(
+    i: int, rng: np.random.Generator, interference_rate: float, id_prefix: str = "rec"
+) -> Scenario:
     fs = 1.0e6
     has_itf = bool(rng.random() < interference_rate)
     return Scenario(
-        recording_id=f"rec_{i:04d}",
+        recording_id=f"{id_prefix}_{i:04d}",
         modulation=str(CLASSES[int(rng.integers(len(CLASSES)))].value),
         snr_db=float(np.round(rng.uniform(-4.0, 24.0), 2)),
         sample_rate=fs,
@@ -110,14 +112,20 @@ def generate_corpus(
     n_samples: int = 65_536,
     seed: int = 20261218,
     interference_rate: float = 0.3,
+    id_prefix: str = "rec",
 ) -> list[Scenario]:
-    """Write ``n_recordings`` SigMF recordings into ``out_dir``."""
+    """Write ``n_recordings`` SigMF recordings into ``out_dir``.
+
+    ``id_prefix`` names the recordings (``rec_0000``...). A second corpus drawn
+    with another seed must use another prefix, so recording IDs stay unique
+    across corpora and a leak between them is detectable.
+    """
     rng = np.random.default_rng(seed)
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = datetime(2026, 1, 1, tzinfo=UTC)  # fixed timestamps keep the corpus reproducible
     scenarios = []
     for i in range(n_recordings):
-        sc = draw_scenario(i, rng, interference_rate)
+        sc = draw_scenario(i, rng, interference_rate, id_prefix)
         iq = render_scenario(sc, n_samples)
         annotations = [
             sigmf.Annotation(

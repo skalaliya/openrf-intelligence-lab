@@ -28,8 +28,33 @@ DATA = ROOT / "data"
 def _cmd_corpus(a: argparse.Namespace) -> int:
     from openrf.pipeline.corpus import generate_corpus
 
-    sc = generate_corpus(Path(a.data) / "raw", a.n, a.samples, a.seed, a.interference_rate)
+    sc = generate_corpus(
+        Path(a.data) / "raw", a.n, a.samples, a.seed, a.interference_rate, a.id_prefix
+    )
     print(json.dumps({"recordings": len(sc), "out": str(Path(a.data) / "raw")}))
+    return 0
+
+
+def _cmd_confirm_corpus(a: argparse.Namespace) -> int:
+    """Generate and process the confirmation corpus, once.
+
+    It refuses to overwrite an existing one: regenerating it after looking at
+    a confirmation score would quietly turn it into another development set.
+    """
+    from openrf.ml.common import CONFIRM_PREFIX, CONFIRM_SEED, CONFIRM_SUBDIR
+    from openrf.pipeline.corpus import generate_corpus
+    from openrf.pipeline.run import run_pipeline
+
+    root = Path(a.data) / CONFIRM_SUBDIR
+    if any((root / "raw").glob("*.sigmf-meta")) and not a.overwrite:
+        print(f"confirmation corpus already exists in {root}; refusing to overwrite it")
+        print("(pass --overwrite only if it has never been used to score a model)")
+        return 1
+    sc = generate_corpus(
+        root / "raw", a.n, a.samples, CONFIRM_SEED, a.interference_rate, CONFIRM_PREFIX
+    )
+    m = run_pipeline(root, a.window, a.hop)
+    print(json.dumps({"recordings": len(sc), "out": str(root), "validation": m["validation"]}))
     return 0
 
 
@@ -180,7 +205,20 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--samples", type=int, default=65_536)
     c.add_argument("--seed", type=int, default=20261218)
     c.add_argument("--interference-rate", type=float, default=0.3)
+    c.add_argument("--id-prefix", default="rec", help="recording-ID prefix (default: rec)")
     c.set_defaults(fn=_cmd_corpus)
+
+    c = sub.add_parser(
+        "confirm-corpus",
+        help="generate and process the held-out confirmation corpus into <data>/confirm (once)",
+    )
+    c.add_argument("--n", type=int, default=480)
+    c.add_argument("--samples", type=int, default=65_536)
+    c.add_argument("--interference-rate", type=float, default=0.3)
+    c.add_argument("--window", type=int, default=4096)
+    c.add_argument("--hop", type=int, default=2048)
+    c.add_argument("--overwrite", action="store_true")
+    c.set_defaults(fn=_cmd_confirm_corpus)
 
     c = sub.add_parser("pipeline", help="validate, clean and extract features")
     c.add_argument("--window", type=int, default=4096)

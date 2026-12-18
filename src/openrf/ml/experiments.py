@@ -47,6 +47,7 @@ from openrf.ml.common import (
     load_features,
     md_table,
     random_window_split,
+    recording_bootstrap,
     write_results,
 )
 from openrf.sim import drone_link, propagation
@@ -77,11 +78,7 @@ def _snr_bin_accuracy(df: pd.DataFrame, pred: np.ndarray) -> list[dict[str, Any]
 def bootstrap_ci(test: pd.DataFrame, n_boot: int = 2000, seed: int = SEED) -> tuple[float, float]:
     """95% CI of window accuracy, resampling whole *recordings* (the unit of
     independence), not windows, so the interval is not over-confident."""
-    per_rec = test.groupby("recording_id")["correct"].agg(["sum", "count"]).to_numpy()
-    rng = np.random.default_rng(seed)
-    idx = rng.integers(0, len(per_rec), size=(n_boot, len(per_rec)))
-    acc = per_rec[idx, 0].sum(axis=1) / per_rec[idx, 1].sum(axis=1)
-    return float(np.quantile(acc, 0.025)), float(np.quantile(acc, 0.975))
+    return recording_bootstrap(test, test["correct"].to_numpy(), n_boot, seed)
 
 
 # ---------------------------------------------------------------- EXP-001
