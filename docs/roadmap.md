@@ -84,8 +84,10 @@ a shortcut that will not survive a real receiver?
 
 - Drop-one-feature and permutation importance for the SVM, on validation, five seeds.
 - PCA sweep k = 2…14 (standardise → PCA → SVM), selected on validation; explained-variance curve.
-- **Shortcut stress test:** re-score every variant on a copy of the test windows with the received
-  power shifted by ±10 dB and ±20 dB (a gain change, which a real receiver will see). A model that
+- **Shortcut stress test:** re-score every variant on a copy of the validation windows with the
+  received power shifted by ±3 dB (inside the training range) and ±10 dB, ±20 dB (outside it): a
+  gain change, which a real receiver will see. Repeat once on the confirmation corpus. (Planned
+  first on the main test windows; moved to validation, because the test split is nearly spent.) A model that
   leans on `power_db` should degrade; one without it should not. This is the experiment's
   strongest evidence, because it does not depend on a small accuracy difference.
 - Freeze the chosen feature set on validation, then score once on the confirmation corpus.
@@ -96,6 +98,12 @@ a shortcut that will not survive a real receiver?
 **Done when:** the report has the generated results block, the decision on `power_db` is backed
 by validation and the gain-shift test, and the confirmation-corpus number is reported whatever
 it is. If PCA loses, it is written up as a negative result, as EXP-004 was.
+
+**Done** in the phase 2 pull request. The main test split was not used. On validation,
+dropping `power_db` raises mean accuracy from 84.3 % to 86.6 % over five re-splits (it helps in
+three of them), so rule R1 drops it. The gain-shift test is the stronger evidence: the 14-feature
+model falls to 35–42 % at ±20 dB, and the 13-feature model does not move. PCA does not help, as hypothesis 2 predicted. Report:
+[EXP-008](../experiments/EXP-008-feature-analysis/).
 
 ### Phase 3 · EXP-009 Unsupervised structure: what do clusters find? (depends on: phase 1)
 

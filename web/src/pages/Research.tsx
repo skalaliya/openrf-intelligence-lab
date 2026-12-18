@@ -33,6 +33,8 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
   const e5 = b["EXP-005-link-validation"];
   const e7 = b["EXP-007-deep-learning"];
   const svm7 = "svm_features (EXP-001 reference)";
+  const e8 = b["EXP-008-feature-analysis"];
+  const pts = (v: number) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)} pts`;
   const colors: Record<string, string> = { BPSK: "#22d3ee", QPSK: "#a78bfa", QAM16: "#f472b6", FSK2: "#34d399" };
 
   return (
@@ -101,6 +103,52 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
               The spectrogram CNN is the most accurate model so far, but most of its errors are QPSK and 16-QAM confused with
               each other: they share a power spectrum. The raw-I/Q network did <b>worse</b> than the SVM, most likely because
               it never learned to ignore carrier offset. Next: fuse the CNN with the cumulant features built for exactly that pair.
+            </p>
+          </Card>
+        )}
+
+        {e8 && (
+          <Card id="EXP-008" title="Which features matter, and which break?" q="Which of the 14 features carry the modulation signal, and does received power make the classifier fragile to a gain change?"
+            h="(1) power_db is a shortcut: removing it will not hurt. (2) No PCA projection below 14 components helps the RBF SVM.">
+            <div className="stats">
+              <Stat label="Frozen on validation" value={`${e8.decision.features.length} features`}
+                sub={`${e8.decision.keep_power_db ? "with" : "no"} power_db, ${e8.decision.pca_k ? `PCA ${e8.decision.pca_k}` : "no PCA"}; main test split not used`} />
+              <Stat label="Validation accuracy" value={pct(e8.decision.val_accuracy)} />
+              <Stat label="Keeping power_db" value={pts(e8.decision.power_db_worth_val)} tone="warn" sub={`mean of ${e8.seeds.length} re-splits; R1 needs more than +1 pt to keep it`} />
+              {e8.confirmation
+                ? <Stat label="Confirmation corpus" value={pct(e8.confirmation.frozen.accuracy)} tone="good"
+                    sub={`scored once; 95% CI ${pct(e8.confirmation.frozen.ci95_recording_bootstrap[0])}–${pct(e8.confirmation.frozen.ci95_recording_bootstrap[1])}`} />
+                : <Stat label="Confirmation corpus" value="not scored" sub="run once with --confirm" />}
+            </div>
+            <div className="grid g2" style={{ marginTop: 10 }}>
+              <div>
+                <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>Receiver gain shift (validation{e8.confirmation ? "; dashed: confirmation corpus" : ""})</h4>
+                <LineChart height={220} xLabel="gain shift (dB)" yLabel="accuracy" yMin={0} yMax={1} xFmt={(v) => `${v > 0 ? "+" : ""}${v}`}
+                  series={[
+                    { name: "all 14 features", color: "#f472b6", dots: true, points: e8.gain_shift.all.map((g: any) => [g.shift_db, g.mean]) },
+                    { name: "no power_db", color: "#22d3ee", dots: true, points: e8.gain_shift.no_power.map((g: any) => [g.shift_db, g.mean]) },
+                    ...(e8.confirmation ? [
+                      { name: "all 14, confirmation", color: "#f472b6", dashed: true, points: e8.confirmation.reference.gain_shift.map((g: any) => [g.shift_db, g.accuracy]) },
+                      { name: "frozen, confirmation", color: "#22d3ee", dashed: true, points: e8.confirmation.frozen.gain_shift.map((g: any) => [g.shift_db, g.accuracy]) },
+                    ] : []),
+                  ]} />
+              </div>
+              <div>
+                <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>PCA sweep (validation)</h4>
+                <LineChart height={220} xLabel="PCA components k" yLabel="accuracy" yMin={0} yMax={1}
+                  series={[
+                    { name: "all 14 → PCA k", color: "#f472b6", dots: true, points: e8.pca.all.map((x: any) => [x.k, x.mean]) },
+                    { name: "no power_db → PCA k", color: "#22d3ee", dots: true, points: e8.pca.no_power.map((x: any) => [x.k, x.mean]) },
+                  ]} />
+              </div>
+            </div>
+            <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "12px 0 8px" }}>Permutation importance, 14-feature model (validation accuracy lost when shuffled)</h4>
+            <BarChart fmt={(v) => v.toFixed(3)} max={Math.max(...e8.drop_one.map((x: any) => x.permutation_importance))}
+              data={e8.drop_one.map((x: any) => ({ label: x.feature, value: Math.max(0, x.permutation_importance), tone: x.feature === "power_db" ? "base" : undefined }))} />
+            <p className="callout" style={{ marginTop: 12 }}>
+              Shuffling <code>power_db</code> costs nothing, yet a gain change the simulator never produced collapses the 14-feature
+              model: a value far outside training drags every RBF kernel distance. Without it, accuracy does not move at any gain.
+              Dropping it also gains about two points on validation, in three of five re-splits. No PCA projection beats the plain SVM.
             </p>
           </Card>
         )}

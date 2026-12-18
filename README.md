@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 103 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 112 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -64,7 +64,7 @@ marked explicitly so that design is never confused with a result.
 | Signal, channel, ADC and link simulation | **Software, tested** against closed-form theory |
 | DSP library (FFT, PSD, filters, estimators, demodulators) | **Software, tested** |
 | SigMF data pipeline → validated Parquet feature store | **Software, tested** |
-| ML experiments EXP-001 to EXP-005 and EXP-007 (deep learning) | **Implemented**, on simulated data |
+| ML experiments EXP-001 to EXP-005, EXP-007 (deep learning) and EXP-008 (feature analysis) | **Implemented**, on simulated data |
 | Interactive lab (Python engine + in-browser engine) | **Implemented**, parity-tested |
 | SoapySDR receive adapter | Code exists, **unvalidated** (not yet run on hardware) |
 | Custom LNA front end, I/Q down-converter + ADC | **Designed** on paper; not built |
@@ -80,7 +80,7 @@ Eight pages, each tied to code in this repository.
 | ![Signal path](docs/screenshots/overview.png) | ![Drone link](docs/screenshots/link.png) |
 | **Signal path.** Wave → antenna → filter/LNA → mixer → ADC → I/Q → DSP → features → ML, showing what is real in this release. | **Drone ↔ controller link.** A 10-step walkthrough of a generic bidirectional link: stick input → frame → modulation → path loss → demodulation → CRC, with a live link budget. |
 | ![ADC lab](docs/screenshots/adc.png) | ![Research](docs/screenshots/research.png) |
-| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Six experiments with hypotheses, baselines, grouped splits and confidence intervals. |
+| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Seven experiments with hypotheses, baselines, grouped splits and confidence intervals. |
 
 The remaining pages cover a **spectrum analyser** with impairments and blind estimates compared to
 ground truth, a **monitoring station** (RX-only architecture and the hardware abstraction layer),
@@ -96,7 +96,7 @@ flowchart LR
     S3["SoapySDR · RX only"]
   end
   HAL --> DSP["openrf.dsp<br/>spectrum · PSD · estimators · demod"]
-  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…007"]
+  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…008"]
   DSP --> API["FastAPI<br/>REST + WebSocket"] --> UI["React lab"]
   ML --> UI
   TS["TypeScript engine<br/>(parity-tested port)"] -.-> UI
@@ -164,6 +164,15 @@ uv sync --group dl
 uv run openrf experiments --only EXP-007
 ```
 
+The feature analysis (about 5 minutes) is decided on validation and then scored once on a
+separate confirmation corpus:
+
+```bash
+uv run openrf experiments --only EXP-008             # freezes a decision on validation
+make confirm                                         # generate the confirmation corpus
+uv run openrf experiments --only EXP-008 --confirm   # score that decision once
+```
+
 Other commands:
 
 ```bash
@@ -186,6 +195,9 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
 - **12 evaluation tests** check the recording-level and paired bootstraps, multi-seed summaries,
   that the confirmation corpus shares no samples with the main one and is never overwritten, and
   that every experiment appears in the test-use ledger.
+- **9 feature-analysis tests** check that a receiver gain change moves only `power_db` (by
+  re-extracting scaled I/Q), that EXP-008's development splits never touch test recordings, that
+  its decision rules do what they say, and that the confirmation step runs once.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
 - **CI** runs ruff, `mypy --strict`, pytest with coverage, and the web typecheck, lint, tests and
   build on every push.
@@ -208,8 +220,8 @@ Design notes, calculations and test plans: [docs/hardware](docs/hardware/00-over
 ## Roadmap
 
 - **v0.1:** software vertical slice; simulated data; five experiments.
-- **v0.2 (in progress), "Evidence":** EXP-007 deep learning (done), a confirmation corpus,
-  feature ablation and PCA (EXP-008), clustering (EXP-009), a fused CNN + cumulant model
+- **v0.2 (in progress), "Evidence":** EXP-007 deep learning (done), a confirmation corpus
+  (done), feature ablation and PCA (EXP-008, done), clustering (EXP-009), a fused CNN + cumulant model
   (EXP-010), a tested data-quality contract, end-to-end CI and a dated hardware bill of
   materials. Full plan: [docs/roadmap.md](docs/roadmap.md).
 - **v0.3:** validate the SoapySDR adapter on a commercial SDR (H0); first `RECORDED` corpus;

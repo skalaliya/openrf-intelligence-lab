@@ -26,6 +26,15 @@ All notable changes are recorded here. The format follows
   confirmation corpus sharing any recording samples (by sha256) with the main corpus.
 - Test-use ledger in `experiments/REGISTER.md`, with a test that fails if an experiment with
   results is missing from it.
+- EXP-008: feature analysis. Drop-one and permutation importance, a PCA sweep and a receiver
+  gain-shift stress test for the EXP-001 SVM, over five train/validation re-splits that never
+  touch the main test split. Decision rules are fixed in code before the run. The frozen choice
+  (13 features, no `power_db`, no PCA) is scored once on the confirmation corpus with
+  `openrf experiments --only EXP-008 --confirm`, which refuses to run twice.
+- `openrf.ml.analysis` module, `make features`, `features.shift_gain`, and 9 tests, including one
+  that re-extracts scaled I/Q to show that a gain change moves only `power_db`.
+- EXP-008 on the lab's Research page: the gain-shift curve, the PCA sweep and permutation
+  importance.
 - CodeQL code scanning (Python, TypeScript and the workflows themselves) on pushes and PRs to
   `main` and weekly, using the `security-extended` query suite.
 
@@ -34,6 +43,8 @@ All notable changes are recorded here. The format follows
 - Roadmap renumbered in the README and the lab: v0.2 is "Evidence"; first real captures move to
   v0.3, advanced DSP to v0.4 and custom hardware to v0.5.
 - Fixed stale "five experiments" and "EXP-001…005" references.
+- Roadmap phase 2: the gain-shift test runs on validation and the confirmation corpus instead of
+  the main test windows.
 
 ## [0.1.1] - 2026-12-18
 

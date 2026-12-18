@@ -41,6 +41,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+import pandas as pd
 from scipy import stats
 
 from openrf.dsp import filters, measure, spectral
@@ -126,6 +127,21 @@ def window_features(x: ComplexArray, fs: float, raw_power_db: float = 0.0) -> di
         ),
         "snr_m2m4_db": measure.estimate_snr_m2m4(x),
     }
+
+
+def shift_gain(features: pd.DataFrame, gain_db: float) -> pd.DataFrame:
+    """Feature windows as a receiver ``gain_db`` louder would have produced them.
+
+    :func:`extract` computes every feature except ``power_db`` from the
+    unit-power-normalised signal, so a digital gain change of G dB adds G to
+    ``power_db`` and leaves the other 13 columns unchanged
+    (``tests/test_analysis.py`` checks this against re-extracted I/Q). An
+    *analog* gain change would also move the ADC quantisation floor; that is
+    not modelled here. Returns a copy.
+    """
+    out = features.copy()
+    out["power_db"] = out["power_db"] + gain_db
+    return out
 
 
 def extract(
