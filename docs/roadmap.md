@@ -151,6 +151,17 @@ result holds (0.25 against 0.18), but the Gaussian mixture's narrow lean reverse
 **Done when:** the +5.7-point spectrogram gain is either confirmed with an interval clear of zero
 or reported as not significant, on five seeds and the confirmation corpus.
 
+**Done** in the phase 4 pull request, and the answer is the opposite of the EXP-007 reading. Seven
+models were trained on five re-splits on Apple MPS. Each seed's checkpoints were hashed and frozen,
+then scored once on the confirmation corpus.
+- The spectrogram CNN is **6.5 points worse** than the 13-feature SVM (CI −9.4 to −3.6).
+- Fusion adds 5.5 points over the CNN, but QPSK / 16-QAM recall stays at 0.58 / 0.66, so the
+  0.8 target is not met.
+- Frequency-shift augmentation lifts the raw-I/Q ResNet from 73 % to **94.6 %**, the best model in
+  the lab, which supports EXP-007 hypothesis 1.
+
+Report: [EXP-010](../experiments/EXP-010-closing-the-gaps/).
+
 ### Phase 5 · Data quality as a tested contract (depends on: nothing)
 
 - `docs/data-quality.md`: every check, its threshold, FAIL vs WARN, and exactly what cleaning

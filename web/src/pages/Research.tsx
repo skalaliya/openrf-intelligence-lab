@@ -35,6 +35,7 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
   const svm7 = "svm_features (EXP-001 reference)";
   const e8 = b["EXP-008-feature-analysis"];
   const e9 = b["EXP-009-unsupervised-structure"];
+  const e10 = b["EXP-010-closing-the-gaps"];
   const pts = (v: number) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)} pts`;
   const colors: Record<string, string> = { BPSK: "#22d3ee", QPSK: "#a78bfa", QAM16: "#f472b6", FSK2: "#34d399" };
 
@@ -184,6 +185,54 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
               share one of two noise-dominated clusters; above it, clusters turn modulation-specific (pure OOK, pure FSK, QPSK). Interference
               barely shapes them. The k-means result holds on the confirmation corpus; a Gaussian mixture's weaker lean reverses there, so
               the pattern depends on the method. For open-set detection on recorded data, features need SNR normalisation first.
+            </p>
+          </Card>
+        )}
+
+        {e10 && (
+          <Card id="EXP-010" title="Closing the EXP-007 gaps" q="Does the spectrogram CNN really beat the SVM, can cumulants fix its QPSK / 16-QAM confusion, and does carrier-offset invariance rescue the raw-I/Q ResNet?"
+            h="P1: spectrogram CNN beats the 13-feature SVM. P2: fusion recall on QPSK and 16-QAM is at least 0.8. P3: an offset-invariant ResNet comes within 1 point of the SVM.">
+            <div className="stats">
+              <Stat label="P1 · CNN − SVM, validation" value={pts(e10.delta_val["spectrogram_cnn-svm_13"].mean)}
+                tone={e10.delta_val["spectrogram_cnn-svm_13"].mean > 0 ? "good" : "bad"}
+                sub={`positive on ${e10.delta_val["spectrogram_cnn-svm_13"].seeds_positive} of ${e10.seeds.length} re-splits`} />
+              <Stat label="P2 · fusion QPSK / 16-QAM" value={`${(e10.confirmation ?? { verdict: e10.verdict_val }).verdict.P2_fusion_recall.QPSK.toFixed(2)} / ${(e10.confirmation ?? { verdict: e10.verdict_val }).verdict.P2_fusion_recall.QAM16.toFixed(2)}`}
+                tone={(e10.confirmation ?? { verdict: e10.verdict_val }).verdict.P2 ? "good" : "warn"} sub={`recall; target 0.80 · ${e10.confirmation ? "confirmation" : "validation"}`} />
+              <Stat label="P3 · best offset-invariant ResNet" value={pct((e10.confirmation ?? { verdict: e10.verdict_val }).verdict.P3_best_iq)}
+                tone={(e10.confirmation ?? { verdict: e10.verdict_val }).verdict.P3 ? "good" : "warn"} sub={`plain ResNet ${pct(e10.confirmation ? e10.confirmation.arms.iq_resnet.accuracy : e10.accuracy.iq_resnet.mean)}`} />
+              {e10.confirmation
+                ? <Stat label="P1 · confirmation corpus" value={pts(e10.confirmation.P1.delta)} tone={e10.confirmation.P1.significant ? (e10.confirmation.P1.delta > 0 ? "good" : "bad") : "warn"}
+                    sub={`95% CI ${pts(e10.confirmation.P1.ci95[0])} to ${pts(e10.confirmation.P1.ci95[1])}`} />
+                : <Stat label="P1 · confirmation corpus" value="not scored" sub="run once with --confirm" />}
+            </div>
+            <div className="grid g2" style={{ marginTop: 10 }}>
+              <div>
+                <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>
+                  Accuracy ({e10.confirmation ? "confirmation corpus, averaged over five seeds' models" : `validation, mean of ${e10.seeds.length} re-splits`})
+                </h4>
+                <BarChart fmt={(v) => pct(v)}
+                  data={Object.keys(e10.arms).map((a) => ({
+                    label: e10.arms[a],
+                    value: e10.confirmation ? e10.confirmation.arms[a].accuracy : e10.accuracy[a].mean,
+                    tone: a.startsWith("svm") ? "base" : undefined,
+                  }))} />
+              </div>
+              <div>
+                <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>Learning curve (validation)</h4>
+                <LineChart height={220} xLabel="share of training recordings" yLabel="accuracy" xFmt={(v) => `${Math.round(v * 100)}%`}
+                  series={[
+                    { name: "SVM, 13 features", color: "#f472b6", dots: true, points: e10.learning_curve.svm_13.map((p: any) => [p.fraction, p.mean]) },
+                    { name: "spectrogram CNN", color: "#a78bfa", dots: true, points: e10.learning_curve.spectrogram_cnn.map((p: any) => [p.fraction, p.mean]) },
+                    { name: "fusion", color: "#22d3ee", dots: true, points: e10.learning_curve.fusion.map((p: any) => [p.fraction, p.mean]) },
+                  ]} />
+              </div>
+            </div>
+            <p className="callout" style={{ marginTop: 12 }}>
+              Over five seeds and a corpus never seen before, EXP-007's spectrogram gain reverses: the CNN is 6.5 points below the SVM, with an
+              interval clear of zero, and its checkpoints swing from 75 % to 87 %. Joining the cumulants adds 5.5 points but leaves QPSK and
+              16-QAM confused. The surprise is raw I/Q: train the ResNet with random carrier-offset shifts and it reaches 94.6 %, best in the
+              lab and the only model above 0.85 recall on both QPSK and 16-QAM. Building the receiver's nuisances into training beats
+              hand-correcting them.
             </p>
           </Card>
         )}

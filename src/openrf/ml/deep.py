@@ -36,7 +36,6 @@ Requires the optional ``dl`` dependency group: ``uv sync --group dl``.
 
 from __future__ import annotations
 
-import copy
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -108,6 +107,16 @@ def load_windows(
     return np.stack([cache[r][i] for r, i in zip(df["recording_id"], idx, strict=True)]).astype(
         np.float32
     )
+
+
+def shift_frequency(x: Tensor, max_shift: float, gen: torch.Generator) -> Tensor:
+    """Multiply each window by ``e^{j 2 pi f n}`` with ``f`` uniform in
+    ``[-max_shift, max_shift]`` cycles/sample: a random carrier offset."""
+    f = (torch.rand(x.shape[0], 1, generator=gen) * 2 - 1) * max_shift
+    ph = 2 * torch.pi * f * torch.arange(x.shape[2], dtype=x.dtype)
+    c, s = torch.cos(ph), torch.sin(ph)
+    i, q = x[:, 0], x[:, 1]
+    return torch.stack((i * c - q * s, i * s + q * c), dim=1)
 
 
 def rotate_phase(x: Tensor, gen: torch.Generator) -> Tensor:
@@ -233,6 +242,10 @@ class TrainConfig:
     weight_decay: float = 1e-4
     patience: int = 6
     seed: int = SEED
+    device: str = "cpu"
+    # Frequency-shift augmentation: each training window is shifted by a random
+    # offset in [-max, +max] cycles/sample. 0 disables it (EXP-007 behaviour).
+    freq_shift_max: float = 0.0
 
 
 @dataclass(slots=True)
@@ -244,13 +257,27 @@ class TrainResult:
     train_s: float
 
 
+def _forward(model: nn.Module, xb: Tensor, ab: Tensor | None) -> Tensor:
+    out: Tensor = model(xb) if ab is None else model(xb, ab)
+    return out
+
+
 @torch.no_grad()
-def predict(model: nn.Module, x: np.ndarray, batch_size: int = 256) -> np.ndarray:
-    """Class indices for ``x`` of shape ``(n, 2, L)``."""
+def predict(
+    model: nn.Module,
+    x: np.ndarray,
+    batch_size: int = 256,
+    aux: np.ndarray | None = None,
+    device: str = "cpu",
+) -> np.ndarray:
+    """Class indices for ``x`` of shape ``(n, 2, L)``; ``aux`` is an optional
+    second input of shape ``(n, k)`` for models that take one."""
     model.eval()
     out = []
     for i in range(0, len(x), batch_size):
-        out.append(model(torch.from_numpy(x[i : i + batch_size])).argmax(dim=1).numpy())
+        xb = torch.from_numpy(x[i : i + batch_size]).to(device)
+        ab = None if aux is None else torch.from_numpy(aux[i : i + batch_size]).to(device)
+        out.append(_forward(model, xb, ab).argmax(dim=1).cpu().numpy())
     return np.concatenate(out) if out else np.empty(0, dtype=np.int64)
 
 
@@ -262,16 +289,24 @@ def train(
     y_val: np.ndarray,
     cfg: TrainConfig,
     log: Callable[[str], None] | None = None,
+    aux_tr: np.ndarray | None = None,
+    aux_val: np.ndarray | None = None,
 ) -> TrainResult:
-    """AdamW + one-cycle schedule, phase-rotation augmentation, early stopping
-    on validation accuracy. Returns the best-on-validation checkpoint."""
+    """AdamW + one-cycle schedule, phase-rotation augmentation (plus frequency
+    shifts if ``cfg.freq_shift_max``), early stopping on validation accuracy.
+    Returns the best-on-validation checkpoint. ``aux_*`` is an optional second
+    input (for example engineered features) passed to ``model(x, aux)``."""
     torch.manual_seed(cfg.seed)
+    dev = cfg.device
+    model.to(dev)
+    at = None if aux_tr is None else torch.from_numpy(aux_tr)
     gen = torch.Generator().manual_seed(cfg.seed)
     xt, yt = torch.from_numpy(x_tr), torch.from_numpy(y_tr)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     steps = cfg.epochs * ((len(xt) + cfg.batch_size - 1) // cfg.batch_size)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg.lr, total_steps=max(steps, 1))
-    best_state, best_acc, best_epoch, stale = copy.deepcopy(model.state_dict()), -1.0, 0, 0
+    best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    best_acc, best_epoch, stale = -1.0, 0, 0
     history: list[dict[str, float]] = []
     t0 = time.perf_counter()
     for epoch in range(1, cfg.epochs + 1):
@@ -283,20 +318,25 @@ def train(
             if len(b) < 2:  # BatchNorm needs more than one sample
                 continue
             xb = rotate_phase(xt[b], gen)
-            loss = F.cross_entropy(model(xb), yt[b], label_smoothing=0.05)
+            if cfg.freq_shift_max:
+                xb = shift_frequency(xb, cfg.freq_shift_max, gen)
+            ab = None if at is None else at[b].to(dev)
+            loss = F.cross_entropy(
+                _forward(model, xb.to(dev), ab), yt[b].to(dev), label_smoothing=0.05
+            )
             opt.zero_grad(set_to_none=True)
             loss.backward()  # type: ignore[no-untyped-call]
             opt.step()
             sched.step()
             total += loss.item() * len(b)
             n += len(b)
-        val_acc = float(np.mean(predict(model, x_val) == y_val))
+        val_acc = float(np.mean(predict(model, x_val, aux=aux_val, device=dev) == y_val))
         history.append({"epoch": epoch, "train_loss": total / max(n, 1), "val_accuracy": val_acc})
         if log:
             log(f"epoch {epoch:2d}  loss {total / max(n, 1):.4f}  val acc {val_acc:.4f}")
         if val_acc > best_acc:
             best_state, best_acc, best_epoch, stale = (
-                copy.deepcopy(model.state_dict()),
+                {k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
                 val_acc,
                 epoch,
                 0,
