@@ -118,3 +118,20 @@ def test_exp010_end_to_end_on_a_tiny_corpus(tmp_path: Path) -> None:
         fusion.exp010_confirm(tmp_path, out=out, checkpoint_dir=ckpt, device="cpu")
     saved = json.loads((out / fusion.EXP_DIR_NAME / "results.json").read_text())
     assert saved["confirmation"]["date"] == c["date"]
+
+    # Diagnostics re-score the frozen models on validation and only add a key.
+    d = fusion.exp010_diagnostics(tmp_path, out=out, checkpoint_dir=ckpt, device="cpu")
+    v = d["validation_diagnostics"]
+    assert v["reproduced_within"] == 0.0
+    for arm in fusion.ARMS:
+        assert sum(map(sum, v["confusion_matrix"][arm])) == v["windows"]
+        assert sum(b["windows"] for b in v["accuracy_by_snr"][arm]) == v["windows"]
+    assert {k: d[k] for k in saved} == saved
+    # A recorded accuracy the models cannot reproduce stops it before writing.
+    path = out / fusion.EXP_DIR_NAME / "results.json"
+    bad = json.loads(path.read_text())
+    bad["multi_seed"]["per_seed"][0]["acc:fusion"] += 0.05
+    path.write_text(json.dumps(bad))
+    with pytest.raises(RuntimeError, match="nothing written"):
+        fusion.exp010_diagnostics(tmp_path, out=out, checkpoint_dir=ckpt, device="cpu")
+    assert json.loads(path.read_text()) == bad

@@ -48,6 +48,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import io
+import json
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
@@ -94,6 +95,9 @@ from openrf.pipeline.features import FEATURE_COLUMNS
 
 EXP_DIR_NAME = "EXP-010-closing-the-gaps"
 CHECKPOINT_DIR = ROOT / "data" / "models" / "EXP-010"
+# A re-scored validation accuracy may differ from the recorded one by at most one
+# window in a thousand (GPU kernels are not bit-reproducible).
+REPRODUCE_TOL = 1e-3
 CUMULANTS: tuple[str, ...] = ("c20", "c40", "c42")
 MAX_CFO = 0.15  # cycles/sample: the corpus draws offsets of up to ±150 kHz at 1 MHz
 STOP_FRACTION = 0.15
@@ -533,6 +537,83 @@ def exp010_confirm(
             conf, correct["fusion"], correct["spectrogram_cnn"]
         ),
         "verdict": _verdicts(acc, rec_all),
+    }
+    write_results(out / EXP_DIR_NAME, results, render_markdown(results))
+    return results
+
+
+def exp010_diagnostics(
+    data_dir: Path,
+    out: Path = EXPERIMENTS_DIR,
+    checkpoint_dir: Path = CHECKPOINT_DIR,
+    device: str = "auto",
+) -> dict[str, Any]:
+    """Confusion matrices and accuracy by SNR on validation, from the frozen models.
+
+    Additive: it reloads the hash-verified checkpoints (and refits the
+    deterministic SVMs) on each seed's development split, predicts that seed's
+    validation recordings, and stores the pooled diagnostics under
+    ``validation_diagnostics``. It never reads the confirmation corpus. Each
+    seed's re-scored accuracy must reproduce the accuracy recorded when the
+    model was trained, or nothing is written."""
+    from sklearn.metrics import confusion_matrix
+
+    from openrf.ml.deep import _by_snr
+
+    path = out / EXP_DIR_NAME / "results.json"
+    results: dict[str, Any] = json.loads(path.read_text())
+    device = resolve_device(device)
+    labels: list[str] = results["labels"]
+    seeds: list[int] = results["seeds"]
+    stored = results["multi_seed"]["per_seed"]
+    df = load_features(data_dir)
+    dev = development_set(df).reset_index(drop=True)
+    all_dev = inputs(dev, load_windows(data_dir, dev), labels)
+    splits = development_splits(df, tuple(seeds))
+
+    preds: dict[str, list[np.ndarray]] = {arm: [] for arm in ARMS}
+    ys: list[np.ndarray] = []
+    frames: list[pd.DataFrame] = []
+    worst = 0.0
+    for i, seed in enumerate(seeds):
+        train_f, val_f = splits[i]
+        tr = all_dev.take(_ids_mask(all_dev.frame, set(train_f["recording_id"])))
+        va = all_dev.take(_ids_mask(all_dev.frame, set(val_f["recording_id"])))
+        ys.append(va.y)
+        frames.append(va.frame)
+        for arm in ARMS:
+            if arm in SVM_ARMS:
+                model: Any = _svm().fit(X(tr.frame, SVM_ARMS[arm]), tr.y)
+                scaler = None
+            else:
+                sha = results["decision"]["checkpoints"][arm][str(seed)]
+                model, scaler = load_checkpoint(
+                    checkpoint_dir / f"seed{seed}" / f"{arm}.pt", sha, arm, len(labels)
+                )
+                model.to(device)
+            p = predict_arm(arm, model, scaler, va, device)
+            preds[arm].append(p)
+            gap = abs(float(np.mean(p == va.y)) - stored[i][f"acc:{arm}"])
+            worst = max(worst, gap)
+            if gap > REPRODUCE_TOL:
+                raise RuntimeError(
+                    f"seed {seed} {arm}: re-scored accuracy differs from the recorded one by "
+                    f"{gap:.4f}; the split or the checkpoint does not match, nothing written"
+                )
+    y = np.concatenate(ys)
+    frame = pd.concat(frames, ignore_index=True)
+    results["validation_diagnostics"] = {
+        "split": "validation recordings of the five development re-splits, pooled",
+        "device": device,
+        "windows": len(y),
+        "reproduced_within": worst,
+        "confusion_matrix": {
+            arm: confusion_matrix(
+                y, np.concatenate(preds[arm]), labels=list(range(len(labels)))
+            ).tolist()
+            for arm in ARMS
+        },
+        "accuracy_by_snr": {arm: _by_snr(frame, np.concatenate(preds[arm]) == y) for arm in ARMS},
     }
     write_results(out / EXP_DIR_NAME, results, render_markdown(results))
     return results

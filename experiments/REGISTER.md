@@ -54,6 +54,7 @@ windows), scored once per experiment and only after its decisions are frozen on 
 | 2026-12-18 | EXP-009 | Confirmation | k-means (k = 13), Gaussian mixture (k = 14) and k-means k = 7, refitted on development windows | None: k was committed beforehand |
 | 2026-12-18 | EXP-010 | None: five train/validation re-splits of the 384 development recordings; early stopping on a slice of training recordings; main test not used | SVM (13, 14 features), spectrogram CNN, fusion, raw-I/Q ResNet plain / CFO-corrected / frequency-shift augmented; learning curve | Checkpoints frozen and hashed (276af12); comparisons P1–P3 fixed beforehand (6057132) |
 | 2026-12-18 | EXP-010 | Confirmation | The 25 frozen deep checkpoints (hash-verified) and the two SVMs, scored once | None |
+| 2026-12-19 | EXP-010 diagnostics | None: the validation recordings of the five development re-splits; confirmation and main test not used | Confusion matrices and accuracy by SNR from the frozen checkpoints (`--diagnostics`), for the Research page; every per-seed accuracy reproduced exactly | None |
 
 The main test split has now been looked at often enough that small differences on it are weak
 evidence. New claims are decided on validation and confirmed on the confirmation corpus.
