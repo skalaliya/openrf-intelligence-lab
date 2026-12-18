@@ -18,6 +18,8 @@ All notable changes are recorded here. The format follows
 - `docs/roadmap.md`: the v0.2 "Evidence" plan (confirmation corpus, EXP-008 to EXP-010,
   data-quality contract, end-to-end CI, hardware bill of materials).
 - `dl` pytest marker: `uv run pytest -m "not dl"` skips the PyTorch tests.
+- CodeQL code scanning (Python, TypeScript and the workflows themselves) on pushes and PRs to
+  `main` and weekly, using the `security-extended` query suite.
 
 ### Changed
 
