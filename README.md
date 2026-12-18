@@ -31,8 +31,8 @@ your browser, no install.
 | **Scope** | Full receive chain, from wave physics to ML, plus an eight-page interactive lab |
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
-| **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 229 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Experiments** | Nine studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
+| **Quality** | 234 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -82,7 +82,7 @@ Eight pages, each tied to code in this repository.
 | ![Signal path](docs/screenshots/overview.png) | ![Drone link](docs/screenshots/link.png) |
 | **Signal path.** Wave → antenna → filter/LNA → mixer → ADC → I/Q → DSP → features → ML, showing what is real in this release. | **Drone ↔ controller link.** A 10-step walkthrough of a generic bidirectional link: stick input → frame → modulation → path loss → demodulation → CRC, with a live link budget. |
 | ![ADC lab](docs/screenshots/adc.png) | ![Research](docs/screenshots/research.png) |
-| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Eight experiments with hypotheses, baselines, grouped splits and confidence intervals. |
+| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Nine experiments with hypotheses, baselines, grouped splits and confidence intervals. |
 
 The remaining pages cover a **spectrum analyser** with impairments and blind estimates compared to
 ground truth, a **monitoring station** (RX-only architecture and the hardware abstraction layer),
@@ -98,7 +98,7 @@ flowchart LR
     S3["SoapySDR · RX only"]
   end
   HAL --> DSP["openrf.dsp<br/>spectrum · PSD · estimators · demod"]
-  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…009"]
+  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…010"]
   DSP --> API["FastAPI<br/>REST + WebSocket"] --> UI["React lab"]
   ML --> UI
   TS["TypeScript engine<br/>(parity-tested port)"] -.-> UI

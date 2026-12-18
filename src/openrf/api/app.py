@@ -72,7 +72,10 @@ class AnalyzeRequest(BaseModel):
 
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest) -> dict[str, Any]:
-    cfg = sim_config_from(dict(req.params))
+    try:
+        cfg = sim_config_from(dict(req.params))
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
     rng = np.random.default_rng(cfg.seed)
     iq = render(cfg, req.n_samples, rng)
     return build_frame(iq, SimulatedSource(cfg).info, cfg)
@@ -157,7 +160,14 @@ async def stream(ws: WebSocket) -> None:
             msg = await ws.receive_json()
             if not isinstance(msg, dict):
                 continue
-            fps = float(np.clip(float(msg.get("fps", fps)), 1, 30))
+            try:
+                new_fps = float(msg.get("fps", fps))
+            except (TypeError, ValueError):
+                new_fps = float("nan")
+            if not np.isfinite(new_fps):
+                await ws.send_json({"error": "fps must be a finite number"})
+                continue
+            fps = float(np.clip(new_fps, 1, 30))
             new_id = str(msg.get("source", source_id))
             if new_id != source_id:
                 if new_id == "sim":
@@ -176,7 +186,11 @@ async def stream(ws: WebSocket) -> None:
                     continue
                 source_id = new_id
             if isinstance(msg.get("params"), dict):
-                cfg = sim_config_from(msg["params"], cfg)
+                try:
+                    cfg = sim_config_from(msg["params"], cfg)
+                except ValueError as e:
+                    await ws.send_json({"error": str(e)})
+                    continue
                 if isinstance(source, SimulatedSource):
                     source.config = cfg
 
