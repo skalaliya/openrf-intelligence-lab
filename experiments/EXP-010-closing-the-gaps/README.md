@@ -75,6 +75,44 @@ the learning curve.
 ## Results
 
 <!-- RESULTS:START -->
+Development set: 384 recordings / 11904 windows, re-split into train and validation with 5 seeds. Early stopping uses 15% of each seed's training recordings; validation is used only to compare models. The main test split is not used. Deep models trained on `mps` (PyTorch 2.16.0), up to 20 epochs, patience 6.
+
+### Accuracy and per-class recall (validation, mean ± sd over seeds)
+
+| model | accuracy | AM | BPSK | FM | FSK2 | OOK | QAM16 | QPSK |
+|---|---|---|---|---|---|---|---|---|
+| SVM, 13 features (EXP-008) | 0.866 ± 0.018 | 0.93 | 0.86 | 0.90 | 0.94 | 0.85 | 0.85 | 0.73 |
+| SVM, 14 features (EXP-001) | 0.843 ± 0.040 | 0.88 | 0.87 | 0.89 | 0.92 | 0.82 | 0.83 | 0.69 |
+| Spectrogram CNN | 0.855 ± 0.062 | 1.00 | 0.82 | 1.00 | 0.98 | 0.99 | 0.68 | 0.45 |
+| Fusion: spectrogram CNN + c20/c40/c42 | 0.897 ± 0.016 | 0.99 | 0.94 | 1.00 | 0.95 | 0.95 | 0.62 | 0.66 |
+| Raw-I/Q ResNet | 0.796 ± 0.047 | 0.97 | 0.70 | 0.91 | 0.46 | 0.95 | 0.89 | 0.69 |
+| Raw-I/Q ResNet, CFO-corrected input | 0.881 ± 0.036 | 0.95 | 0.80 | 0.95 | 0.87 | 0.89 | 0.88 | 0.80 |
+| Raw-I/Q ResNet, frequency-shift augmentation | 0.948 ± 0.027 | 1.00 | 0.84 | 0.96 | 0.98 | 1.00 | 0.98 | 0.88 |
+
+### Paired differences (validation)
+
+| comparison | mean ± sd over seeds | seeds where positive |
+|---|---|---|
+| spectrogram cnn − svm 13 | -1.05 ± 6.91 pts | 2 / 5 |
+| fusion − spectrogram cnn | +4.17 ± 7.18 pts | 4 / 5 |
+
+### Learning curve (validation accuracy, mean ± sd)
+
+| training recordings | SVM, 13 features (EXP-008) | Spectrogram CNN | Fusion: spectrogram CNN + c20/c40/c42 |
+|---|---|---|---|
+| 25% | 0.731 ± 0.037 | 0.626 ± 0.053 | 0.709 ± 0.058 |
+| 50% | 0.825 ± 0.033 | 0.736 ± 0.041 | 0.805 ± 0.048 |
+| 100% | 0.866 ± 0.018 | 0.855 ± 0.062 | 0.897 ± 0.016 |
+
+### Primary comparisons on validation
+
+- **P1** spectrogram CNN − SVM (13 features): -1.05 points (tested formally on the confirmation corpus).
+- **P2** fusion QPSK / 16-QAM recall 0.66 / 0.62; other classes 0.967 vs 0.959 for the spectrogram CNN: **not met**.
+- **P3** best offset-invariant ResNet 0.948 vs SVM 0.866: **met**.
+
+### Confirmation corpus
+
+Not scored yet. Run `uv run openrf experiments --only EXP-010 --confirm` once the checkpoints above are committed.
 <!-- RESULTS:END -->
 
 ## Interpretation
