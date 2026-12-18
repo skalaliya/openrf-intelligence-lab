@@ -21,9 +21,9 @@ schematic or layout exists yet.
 
 | Board | Teaches | Measurement |
 |---|---|---|
-| LC band-pass filter (e.g. 433 MHz, 3rd order) | Component tolerance, parasitics, why the real response shifts from the ideal one | S21 / S11 with a NanoVNA vs the simulated response |
+| LC band-pass filter (e.g. 433 MHz, 3rd order) | Component tolerance, parasitics, why the real response shifts from the ideal one | S21 / S11 with the VNA vs the simulated response |
 | π attenuator pad (e.g. 10 dB) | Resistor values, power rating, flatness with frequency | S21 flatness, S11 |
-| 50 Ω microstrip / GCPW coupon | Controlled impedance from the fab stack-up | S11 / time-domain return; confirms the trace width used for H2 |
+| 50 Ω microstrip / GCPW coupon | Controlled impedance from the fab stack-up | S11 / time-domain return up to 2.5 GHz; confirms the trace width used for H2, so the VNA must reach 2.4 GHz |
 
 ## Review checklist
 
