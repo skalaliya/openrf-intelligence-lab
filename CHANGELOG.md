@@ -42,7 +42,7 @@ All notable changes are recorded here. The format follows
   sourced, USD/GBP converted at a dated RBA rate) and `05-bill-of-materials.md`, whose totals are
   generated from the CSV by `openrf bom` / `make bom`. `openrf.hardware.bom` checks that every
   instrument's frequency range covers the band of each stage it is assigned to, and
-  `tests/test_bom.py` (30 tests) shows that check rejecting an RTL-SDR or a 1.5 GHz VNA on the
+  `tests/test_bom.py` (31 tests) shows that check rejecting an RTL-SDR or a 1.5 GHz VNA on the
   2.4 GHz front end. The 2.4 GHz receiver is the receive-only RigExpert Fobos SDR.
 - `.pre-commit-config.yaml`: optional git hooks that run the same `ruff check` and
   `ruff format --check` as `make lint`, using the ruff version locked in `uv.lock`.

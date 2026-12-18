@@ -48,8 +48,8 @@ instrument is assigned to a stage whose band it does not cover.
 
 | Stage | Band | Receiver | Test gear |
 |---|---|---|---|
-| H0 | 433 MHz | RTL-SDR Blog V4 (to 1.766 GHz) | Synthesiser + attenuators; tinySA Ultra+ as a level reference |
-| H1 | 433 MHz–2.4835 GHz | — | LiteVNA 64 (to 6.3 GHz). The coupon sets the H2 trace width, so it is measured at 2.4 GHz too |
+| H0 | 433 MHz | RTL-SDR Blog V4 (to 1.766 GHz) | Synthesiser (range not yet verified) + attenuators; tinySA Ultra+ as a level reference |
+| H1 | 433 MHz–2.4835 GHz | — | LiteVNA 64 (to 6 GHz). The coupon sets the H2 trace width, so it is measured at 2.4 GHz too |
 | H2 | 2400–2483.5 MHz | RigExpert Fobos SDR (receive-only, to 6 GHz) | LiteVNA 64; tinySA Ultra+ for P1dB; noise source not yet chosen |
 | H3 | 2400–2483.5 MHz | H3 itself | A 2.4 GHz tone: the synthesiser's range is not yet verified (a declared gap) |
 | H5 | 2400–2483.5 MHz | Fobos SDR, later H2/H3 | — |

@@ -30,13 +30,14 @@ STAGES = ("H0", "H1", "H2", "H3", "H4", "H5")
 KINDS = ("receiver", "instrument", "accessory", "rf-part", "board", "compute", "station")
 
 # RF band each stage must work in, in Hz. H4 is digital only and has no RF band.
-#   H0: lawful listening in the 433 MHz LIPD band with a commercial SDR.
+#   H0: work around 433 MHz with a commercial SDR, where the roadmap keeps H0. This is a
+#       nominal measurement window, not a statement about any licensing band.
 #   H1: the LC filter is at 433 MHz, but the 50-ohm coupon confirms the trace width used on
 #       H2, so H1 measurements must also reach the top of the 2.4 GHz band.
 #   H2, H3, H5: the 2400-2483.5 MHz band of the front end, the down-converter and the station.
 STAGE_BANDS: dict[str, tuple[float, float]] = {
-    "H0": (433.05e6, 434.79e6),
-    "H1": (433.05e6, 2483.5e6),
+    "H0": (433e6, 435e6),
+    "H1": (433e6, 2483.5e6),
     "H2": (2400e6, 2483.5e6),
     "H3": (2400e6, 2483.5e6),
     "H5": (2400e6, 2483.5e6),
@@ -46,6 +47,14 @@ STAGE_BANDS: dict[str, tuple[float, float]] = {
 # band. Declared here so the gap is visible and a test fails when it changes.
 KNOWN_GAPS: dict[str, str] = {
     "H3": "the only 2.4 GHz tone source, the ADF4351 board, has no verified frequency range",
+}
+
+# Receivers and instruments listed without a frequency range, because none could be read from
+# a primary source. They are never evidence that a stage can be measured, and a test fails if
+# another one appears without being declared here.
+UNVERIFIED_RANGES: dict[str, str] = {
+    "adf4351-eval": "lower limit not readable from the manufacturer (tone source for H0, H2, H3)",
+    "noise-source": "no part chosen",
 }
 
 

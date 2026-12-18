@@ -226,8 +226,10 @@ AUD 1,440 for the starter kit, 2,470 for the H0–H3 receiver and 3,980 for ever
 noise source and PCB fabrication left unpriced rather than guessed. The 2.4 GHz receiver is the
 RigExpert Fobos SDR, not the ADALM-Pluto suggested above, because the Pluto can transmit and ADR
 0004 keeps every stage receive-only. Checking coverage found one more gap than expected: no
-instrument with a verified range can supply H3's 2.4 GHz test tone, because the synthesiser's
-range could not be read from the manufacturer. It is declared in `KNOWN_GAPS` rather than assumed.
+instrument with a verified range can supply H3's 2.4 GHz test tone, because the synthesiser (also
+the tone source for H0 and H2) has no range readable from the manufacturer. It is declared in
+`KNOWN_GAPS` and `UNVERIFIED_RANGES` rather than assumed. The totals cover headline parts only, so
+they are a floor.
 
 ### Phase 8 · Presentation and release (depends on: the phases it reports)
 

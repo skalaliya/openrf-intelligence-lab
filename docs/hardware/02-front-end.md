@@ -58,7 +58,7 @@ noise figure on paper.
 
 ## Test plan (once built)
 
-1. S11 and S21 with a calibrated VNA that reaches 2.5 GHz (the LiteVNA 64, to 6.3 GHz; a
+1. S11 and S21 with a calibrated VNA that reaches 2.5 GHz (the LiteVNA 64, to 6 GHz; a
    NanoVNA-H/H4 stops at about 1.5 GHz), SOL + through. Expect about 16 dB gain in band and
    strong rejection outside 2400–2483.5 MHz.
 2. Noise figure by the Y-factor method with a calibrated noise source, or by the gain method if

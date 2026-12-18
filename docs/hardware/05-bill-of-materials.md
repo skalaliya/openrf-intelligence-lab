@@ -22,7 +22,9 @@ from it by `openrf bom` (or `make bom`), and a test fails if they are out of dat
   stage can be measured.
 - **Representative parts are not selections.** H2 and H3 are paper designs with part *classes*
   ([02](02-front-end.md), [03](03-adc-iq.md)). Each class is priced with one stocked, mainstream
-  part so the total is realistic; the final part is chosen when the schematic is drawn.
+  part; the final part is chosen when the schematic is drawn. The H1–H3 rows are the headline
+  parts only: passives, regulators, anti-alias filters, a capture microcontroller, station power
+  and cabling are not yet listed, so the totals are a floor, not a budget.
 - **Receive-only.** Every receiver on the list is receive-only hardware ([ADR 0004](../adr/0004-receive-only-first.md)).
   Test gear with an output (the VNA, the synthesiser) is used cabled to the device under test,
   through attenuators where needed, and never connected to an antenna.
@@ -31,8 +33,8 @@ from it by `openrf bom` (or `make bom`), and a test fails if they are out of dat
 
 | Stage | Band the stage must work in | Why |
 |---|---|---|
-| H0 | 433.05–434.79 MHz | Lawful listening in the 433 MHz LIPD band with a commercial SDR |
-| H1 | 433.05–2483.5 MHz | The LC filter is at 433 MHz, but the 50 Ω coupon confirms the trace width used on H2 |
+| H0 | 433–435 MHz | A nominal window around 433 MHz, where the roadmap keeps H0 work with a commercial SDR |
+| H1 | 433–2483.5 MHz | The LC filter is at 433 MHz, but the 50 Ω coupon confirms the trace width used on H2 |
 | H2 | 2400–2483.5 MHz | The front end's band |
 | H3 | 2400–2483.5 MHz | Its RF input comes from H2 |
 | H4 | none | Digital capture only |
@@ -50,7 +52,7 @@ checks that the coverage rule rejects them.
 |---|---|---|
 | RTL-SDR Blog V4 | 0.5–1766 MHz | H0 only |
 | RigExpert Fobos SDR (receive-only, SoapySDR plugin) | 25–6000 MHz | H2 receiver, H5 |
-| LiteVNA 64 | 0.05–6300 MHz | H1, H2 |
+| LiteVNA 64 | 0.05–6000 MHz | H1, H2 |
 | tinySA Ultra+ | 0.1–5300 MHz (Ultra mode above 900 MHz) | H0 level reference, H2 P1dB |
 
 The roadmap suggested an ADALM-Pluto as the 2.4 GHz receiver. I chose the Fobos SDR instead
@@ -79,7 +81,7 @@ Prices in other currencies are converted at the [RBA](https://www.rba.gov.au/sta
 | H0, H2, H3 | Analog Devices EVAL-ADF4351EB1Z synthesiser evaluation board | instrument | — | 1 | 503.90 | [DigiKey Australia](https://www.digikey.com.au/en/products/detail/analog-devices-inc/EVAL-ADF4351EB1Z/3542782), 2026-12-19 |
 | H0, H2 | Mini-Circuits VAT-10W2+ 10 dB SMA attenuator, DC-6 GHz | accessory | 0–6000 | 3 | 64.72 | [DigiKey Australia](https://www.digikey.com.au/en/products/detail/mini-circuits/VAT-10W2/20526825), 2026-12-19 |
 | H0, H1, H2 | Amphenol RF 135101-01-12.00 SMA male-male RG-316 cable, 305 mm | accessory | 0–3000 | 3 | 34.27 | [DigiKey Australia](https://www.digikey.com.au/en/products/detail/amphenol-rf/135101-01-12-00/2003901), 2026-12-19 |
-| H1, H2 | LiteVNA 64 vector network analyser | instrument | 0.05–6300 | 1 | 293.77 | [R&L Electronics (US, tinySA-listed reseller)](https://www.randl.com/index.php?main_page=advanced_search_result&search_in_description=1&keyword=litevna), 2026-12-19 |
+| H1, H2 | LiteVNA 64 vector network analyser | instrument | 0.05–6000 | 1 | 293.77 | [R&L Electronics (US, tinySA-listed reseller)](https://www.randl.com/index.php?main_page=advanced_search_result&search_in_description=1&keyword=litevna), 2026-12-19 |
 | H1, H2 | 4-layer PCB, 5 pieces, up to 100x100 mm, impedance controlled | board | — | 1 | not priced | JLCPCB or PCBWay |
 | H1, H2 | Molex 0732511150 end-launch SMA jack, to 18 GHz | rf-part | 0–18000 | 8 | 13.95 | [DigiKey Australia](https://www.digikey.com.au/en/products/result?keywords=0732511150), 2026-12-19 |
 | H2, H5 | RigExpert Fobos SDR receiver | receiver | 25–6000 | 1 | 688.22 | [GigaParts (US dealer)](https://www.gigaparts.com/rig-expert-fobos-sdr-receiver.html), 2026-12-19 |
@@ -102,11 +104,15 @@ Prices in other currencies are converted at the [RBA](https://www.rba.gov.au/sta
 
 ## Known gaps
 
-- **H3 tone source.** H3 is tested with a clean 2.4 GHz tone. The synthesiser board on the list
-  is the only candidate, and its frequency range could not be read from the manufacturer, so the
-  BOM cannot yet show that H3 is measurable. `KNOWN_GAPS` in
-  [`bom.py`](../../src/openrf/hardware/bom.py) declares this, and a test fails if the gap closes
-  or another opens without the list being updated.
+- **Tone source (H0, H2, H3).** The synthesiser board is the only tone source: for H0's first
+  cabled test at 433 MHz, H2's P1dB test and H3's 2.4 GHz test. Its frequency range could not be
+  read from the manufacturer, so it carries no range and is not counted as covering any stage.
+  H0 and H2 still have a receiver that covers their band; H3 has none, so the BOM cannot yet show
+  that H3 is measurable. `KNOWN_GAPS` and `UNVERIFIED_RANGES` in
+  [`bom.py`](../../src/openrf/hardware/bom.py) declare this, and tests fail if either changes
+  without the lists being updated.
+- **Fobos SDR price.** The only dealer price found is a US "VIP" price after a mail-in rebate,
+  with no currency stated, so it is a lower bound.
 - **Noise source.** No affordable noise source with a calibrated ENR was found from a verified
   supplier. H2's noise figure will be measured by the gain method until one is chosen, and the
   report will say which method was used.

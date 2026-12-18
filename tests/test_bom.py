@@ -64,8 +64,16 @@ def test_every_rf_stage_is_measurable_except_declared_gaps(rows: list[bom.Row]) 
 
 def test_declared_gaps_are_in_the_doc() -> None:
     text = bom.BOM_DOC.read_text(encoding="utf-8")
+    bullet = next(line for line in text.splitlines() if line.startswith("- **Tone source"))
     for stage in bom.KNOWN_GAPS:
-        assert f"**{stage} tone source.**" in text
+        assert stage in bullet
+
+
+def test_only_declared_instruments_lack_a_frequency_range(rows: list[bom.Row]) -> None:
+    # A receiver or instrument with a blank range is skipped by the coverage check, so a blank
+    # range must be a declared exception rather than a way round the check.
+    blank = {r.id for r in rows if r.kind in ("receiver", "instrument") and r.freq_min_hz is None}
+    assert blank == set(bom.UNVERIFIED_RANGES)
 
 
 def test_h2_has_a_receiver_and_a_vna_that_reach_3_ghz(rows: list[bom.Row]) -> None:
@@ -79,7 +87,7 @@ def test_rtl_sdr_stays_on_h0_only(rows: list[bom.Row]) -> None:
     assert rtl and all(r.stages == ("H0",) for r in rtl)
 
 
-def test_no_receiver_on_the_bom_can_transmit(rows: list[bom.Row]) -> None:
+def test_every_receiver_is_documented_as_receive_only(rows: list[bom.Row]) -> None:
     # ADR 0004: every stage is receive-only. Receivers must be RX-only hardware.
     for r in rows:
         if r.kind == "receiver":
