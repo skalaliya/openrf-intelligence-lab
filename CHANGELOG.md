@@ -3,6 +3,23 @@
 All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [Unreleased]
+
+### Changed
+
+- Minimum Python is now 3.12, matching what CI, mypy and `.python-version` already use. The
+  untested 3.11 floor stopped current numpy, scipy and scikit-learn releases from resolving.
+- Workflow actions moved to their Node 24 releases (checkout v7, setup-node v7, setup-uv
+  v10.4.2, upload-pages-artifact v5, deploy-pages v5).
+- fastapi 0.168.2 → 0.168.3.
+
+### Added
+
+- Dependabot weekly version updates for GitHub Actions, Python (uv) and web (npm) dependencies,
+  with minor and patch bumps grouped. TypeScript 7 is held back until typescript-eslint
+  supports it.
+- Dependabot vulnerability alerts and automatic security-fix PRs.
+
 ## [0.1.0] - 2026-12-18
 
 First public release: the software vertical slice. All data is simulated.

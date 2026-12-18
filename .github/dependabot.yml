@@ -30,5 +30,11 @@ updates:
     groups:
       web-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 is blocked upstream: typescript-eslint 8.76 (latest) has a
+      # peer range of typescript <6.1, so npm ci fails. Remove this once a
+      # typescript-eslint release supports TS 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: deps
