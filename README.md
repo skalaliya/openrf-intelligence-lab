@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/skalaliya/openrf-intelligence-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/skalaliya/openrf-intelligence-lab/actions/workflows/ci.yml)
 [![Pages](https://github.com/skalaliya/openrf-intelligence-lab/actions/workflows/pages.yml/badge.svg)](https://skalaliya.github.io/openrf-intelligence-lab/)
+[![Release](https://img.shields.io/github/v/release/skalaliya/openrf-intelligence-lab)](https://github.com/skalaliya/openrf-intelligence-lab/releases/latest)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-React%2019-3178C6)
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)
