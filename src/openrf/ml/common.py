@@ -243,7 +243,8 @@ def write_results(exp_dir: Path, results: dict[str, Any], results_md: str) -> No
     a report comes from an actual run.
     """
     exp_dir.mkdir(parents=True, exist_ok=True)
-    (exp_dir / "results.json").write_text(json.dumps(results, indent=2, default=_default))
+    text = json.dumps(_finite(results), indent=2, default=_default, allow_nan=False)
+    (exp_dir / "results.json").write_text(text)
     readme = exp_dir / "README.md"
     if readme.exists():
         text = readme.read_text()
@@ -252,6 +253,24 @@ def write_results(exp_dir: Path, results: dict[str, Any], results_md: str) -> No
             r"<!-- RESULTS:START -->.*?<!-- RESULTS:END -->", lambda _: block, text, flags=re.DOTALL
         )
         readme.write_text(text)
+
+
+def _finite(o: Any) -> Any:
+    """Replace NaN and infinities with None (JSON null), recursively.
+
+    ``json.dumps`` writes NaN as a bare ``NaN`` token, which is not JSON: a browser's
+    ``JSON.parse`` rejects the whole file. An undefined metric (ROC AUC on a split with
+    one class, say) is recorded as null instead.
+    """
+    if isinstance(o, dict):
+        return {k: _finite(v) for k, v in o.items()}
+    if isinstance(o, list | tuple):
+        return [_finite(v) for v in o]
+    if isinstance(o, np.ndarray):
+        return _finite(o.tolist())
+    if isinstance(o, float | np.floating) and not np.isfinite(o):
+        return None
+    return o
 
 
 def _default(o: object) -> object:

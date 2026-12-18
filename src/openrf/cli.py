@@ -73,10 +73,18 @@ def _cmd_pipeline(a: argparse.Namespace) -> int:
 
 def _cmd_experiments(a: argparse.Namespace) -> int:
     from openrf.ml import experiments as E
+    from openrf.ml.common import EXPERIMENTS_DIR
 
     data = Path(a.data)
+    out = Path(a.out) if a.out else EXPERIMENTS_DIR
     if a.confirm and a.only not in ("EXP-008", "EXP-009", "EXP-010"):
         print("--confirm is only for EXP-008, EXP-009 and EXP-010")
+        return 2
+    if a.fast and (a.only or a.confirm):
+        print("--fast runs EXP-001 to EXP-005 together; it takes no --only or --confirm")
+        return 2
+    if a.fast and out.resolve() == EXPERIMENTS_DIR.resolve():
+        print("--fast needs --out outside experiments/, so its numbers never reach the reports")
         return 2
     if a.only == "EXP-010":
         try:
@@ -86,14 +94,14 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
             return 1
         try:
             if a.confirm:
-                fusion.exp010_confirm(data, device=a.device)
+                fusion.exp010_confirm(data, out, device=a.device)
             else:
                 cfg = deep.TrainConfig(epochs=a.epochs, device=a.device)
-                fusion.exp010_closing_the_gaps(data, cfg=cfg)
+                fusion.exp010_closing_the_gaps(data, out, cfg=cfg)
         except (FileNotFoundError, RuntimeError) as e:
             print(f"error: {e}")
             return 1
-        print("results written to experiments/*/results.json")
+        print(f"results written to {out}/*/results.json")
         return 0
     if a.only in ("EXP-008", "EXP-009"):
         if a.only == "EXP-008":
@@ -103,7 +111,7 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
             from openrf.ml.clustering import exp009_clustering as develop
             from openrf.ml.clustering import exp009_confirm as confirm
         try:
-            (confirm if a.confirm else develop)(data)
+            (confirm if a.confirm else develop)(data, out)
         except (FileNotFoundError, RuntimeError) as e:
             print(f"error: {e}")
             return 1
@@ -113,14 +121,14 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
         except ImportError:
             print("EXP-007 needs PyTorch: run `uv sync --group dl` first")
             return 1
-        deep.exp007_deep_learning(data, cfg=deep.TrainConfig(epochs=a.epochs))
+        deep.exp007_deep_learning(data, out, cfg=deep.TrainConfig(epochs=a.epochs))
     elif a.only == "EXP-005":
-        E.exp005_link_validation()
+        E.exp005_link_validation(out)
     elif a.only:
-        E.ALL[a.only](data)
+        E.ALL[a.only](data, out)
     else:
-        E.run_all(data)
-    print("results written to experiments/*/results.json")
+        E.run_all(data, out, fast=a.fast)
+    print(f"results written to {out}/*/results.json")
     return 0
 
 
@@ -207,12 +215,13 @@ def _cmd_link(a: argparse.Namespace) -> int:
 
 
 def _cmd_export_web(a: argparse.Namespace) -> int:
-    out = ROOT / "web" / "public" / "data"
+    out = Path(a.out) if a.out else ROOT / "web" / "public" / "data"
+    src = Path(a.experiments) if a.experiments else ROOT / "experiments"
     out.mkdir(parents=True, exist_ok=True)
     bundle = {}
-    for p in sorted((ROOT / "experiments").glob("EXP-*/results.json")):
+    for p in sorted(src.glob("EXP-*/results.json")):
         bundle[p.parent.name] = json.loads(p.read_text())
-    (out / "experiments.json").write_text(json.dumps(bundle))
+    (out / "experiments.json").write_text(json.dumps(bundle, allow_nan=False))
     manifest = Path(a.data) / "processed" / "manifest.json"
     if manifest.exists():
         m = json.loads(manifest.read_text())
@@ -302,6 +311,12 @@ def main(argv: list[str] | None = None) -> int:
         choices=["auto", "cpu", "mps", "cuda"],
         help="EXP-010 only: torch device (auto picks Apple's MPS when available)",
     )
+    c.add_argument("--out", help="results directory (default: ./experiments)")
+    c.add_argument(
+        "--fast",
+        action="store_true",
+        help="EXP-001 to EXP-005 with fewer seeds and bits, for end-to-end tests; needs --out",
+    )
     c.set_defaults(fn=_cmd_experiments)
 
     c = sub.add_parser("simulate", help="write one simulated SigMF recording")
@@ -327,6 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     c.set_defaults(fn=_cmd_link)
 
     c = sub.add_parser("export-web", help="copy experiment results into web/public/data")
+    c.add_argument("--experiments", help="results to bundle (default: ./experiments)")
+    c.add_argument("--out", help="output directory (default: web/public/data)")
     c.set_defaults(fn=_cmd_export_web)
 
     c = sub.add_parser("serve", help="run the API server")

@@ -1,5 +1,5 @@
 # Common tasks. Run `make help` for the list.
-.PHONY: help install check lint typecheck test web-check data confirm experiments features clusters fusion bom deep serve dev parity clean
+.PHONY: help install check lint typecheck test web-check e2e data confirm experiments features clusters fusion bom deep serve dev parity clean
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -21,7 +21,10 @@ test:            ## Python tests
 web-check:       ## web typecheck, lint, tests and build
 	cd web && npm run typecheck && npm run lint && npm test && npm run build
 
-check: lint typecheck test web-check  ## everything CI runs
+e2e:             ## browser end-to-end: CLI chain in a temp dir, then Playwright on the static build and the live API
+	cd web && npx playwright install chromium && npm run e2e
+
+check: lint typecheck test web-check  ## lint, types and tests (CI also runs `make e2e`)
 
 data:            ## generate the simulated corpus and run the pipeline
 	uv run openrf corpus

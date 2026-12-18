@@ -12,5 +12,9 @@ export default defineConfig({
       "/ws": { target: "ws://127.0.0.1:8000", ws: true },
     },
   },
-  test: { environment: "node" },
+  // `vite preview` would otherwise inherit the dev proxy and forward /api to port 8000.
+  // The preview stands in for static hosting (GitHub Pages), where there is no backend.
+  preview: { proxy: {} },
+  // Vitest owns src/; the Playwright specs in e2e/ run with `npm run e2e`.
+  test: { environment: "node", include: ["src/**/*.test.ts"] },
 });
