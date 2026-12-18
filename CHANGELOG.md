@@ -5,6 +5,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
 ### Changed
 
 - Minimum Python is now 3.12, matching what CI, mypy and `.python-version` already use. The
@@ -12,6 +14,7 @@ All notable changes are recorded here. The format follows
 - Workflow actions moved to their Node 24 releases (checkout v7, setup-node v7, setup-uv
   v10.4.2, upload-pages-artifact v5, deploy-pages v5).
 - fastapi 0.168.2 → 0.168.3.
+- README rewritten for a wider audience.
 
 ### Added
 
@@ -43,3 +46,7 @@ First public release: the software vertical slice. All data is simulated.
 - Documentation: architecture, ADRs, hardware programme (design notes only), Linux workflows,
   dataset survey, safety and regulatory notes.
 - CI for Python and web, and GitHub Pages deployment of the static lab.
+
+[Unreleased]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/skalaliya/openrf-intelligence-lab/releases/tag/v0.1.0
