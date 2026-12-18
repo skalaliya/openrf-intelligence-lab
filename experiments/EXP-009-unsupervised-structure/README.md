@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Development complete; confirmation-corpus result in the generated block below |
+| **Status** | Complete. Hypothesis (about k-means) **supported** on validation and **confirmed**; the Gaussian mixture reverses on the confirmation corpus |
 | **Data** | Simulated corpus, 480 SigMF recordings, provenance `SIMULATED`; confirmation corpus of 480 more |
 | **Code** | [`src/openrf/ml/clustering.py`](../../src/openrf/ml/clustering.py) → `exp009_clustering`, `exp009_confirm` |
 | **Reproduce** | `uv run openrf experiments --only EXP-009` re-runs the development step and keeps any recorded confirmation score; `--confirm` scores the confirmation corpus once and then refuses |
@@ -133,9 +133,23 @@ ARI is about 0 for random clusters. "Random" columns shuffle the same cluster as
 
 Figure: 2-D PCA of 900 seed-0 validation windows (71% of the variance), coloured by modulation, SNR bin, interference and k-means cluster.
 
-### Confirmation corpus
+### Confirmation corpus (scored once, 2026-12-18)
 
-Not scored yet. Run `uv run openrf experiments --only EXP-009 --confirm` once the decision above is committed.
+Clusters refitted with the frozen k on the 384 development recordings; 480 confirmation recordings / 14880 windows assigned to them.
+
+| method | against | ARI | ARI random | NMI | NMI random | purity / random |
+|---|---|---|---|---|---|---|
+| k-means (k by silhouette) | modulation | 0.182 | 0.000 | 0.337 | 0.001 | 0.467 / 0.166 |
+|  | SNR bin | 0.249 | -0.000 | 0.374 | 0.001 | 0.540 / 0.190 |
+|  | interference | 0.033 | 0.000 | 0.097 | 0.000 | 0.801 / 0.698 |
+| Gaussian mixture (k by BIC) | modulation | 0.205 | -0.000 | 0.364 | 0.001 | 0.516 / 0.166 |
+|  | SNR bin | 0.173 | -0.000 | 0.332 | 0.001 | 0.486 / 0.190 |
+|  | interference | 0.046 | 0.000 | 0.121 | 0.000 | 0.825 / 0.698 |
+| k-means, k = 7 (reference) | modulation | 0.160 | -0.000 | 0.271 | 0.001 | 0.363 / 0.163 |
+|  | SNR bin | 0.263 | 0.000 | 0.368 | 0.001 | 0.468 / 0.187 |
+|  | interference | 0.051 | -0.000 | 0.109 | 0.000 | 0.780 / 0.698 |
+
+Hypothesis on the confirmation corpus: k-means (k by silhouette): **holds**; Gaussian mixture (k by BIC): **does not hold**; k-means, k = 7 (reference): **holds**.
 <!-- RESULTS:END -->
 
 ## Interpretation
@@ -155,6 +169,19 @@ mixture.**
 
 Every score sits far above its random baseline, so the clusters are not noise. They are just not
 modulation classes.
+
+**On the confirmation corpus the k-means result holds, with a smaller margin, and the Gaussian
+mixture's reverses.** The corpus was scored once, after the frozen k was committed.
+
+- **k-means.** ARI 0.25 against SNR bin and 0.18 against modulation, a narrower gap than on
+  validation (0.31 against 0.17). NMI above random is 0.37 against 0.34. The k = 7 reference
+  holds as well: 0.26 against 0.16.
+- **Gaussian mixture.** Its narrow validation lean does not survive: on new recordings its
+  clusters follow modulation slightly more than SNR (ARI 0.21 against 0.17).
+
+The pre-stated hypothesis was about k-means, so it stands. The broader claim that "the feature
+space is organised by SNR" depends on the method, and a mixture model with full covariances
+picks up modulation structure about as readily.
 
 **What the clusters actually are.** The seed-0 table shows the mechanism:
 

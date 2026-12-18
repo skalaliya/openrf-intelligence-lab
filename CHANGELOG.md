@@ -40,8 +40,9 @@ All notable changes are recorded here. The format follows
 - EXP-009: unsupervised structure. k-means and a Gaussian mixture, with k chosen without labels
   (silhouette, BIC), compared with modulation, SNR bin and the interference flag. Scores are
   chance-corrected (ARI, NMI above a shuffled baseline) over five re-splits that never touch the
-  main test split. Clusters follow SNR more than modulation. Scored once on the confirmation
-  corpus with `--confirm`.
+  main test split. k-means clusters follow SNR more than modulation, on validation and on the
+  confirmation corpus (scored once with `--confirm`); the Gaussian mixture's weaker lean
+  reverses there.
 - `openrf.ml.clustering` module, `make clusters`, a `figure.svg` written by the run, and 9 tests.
 - EXP-009 on the lab's Research page: a 2-D projection that can be coloured by modulation, SNR
   bin, interference or cluster, and ARI against each labelling. New `ScatterChart` component.

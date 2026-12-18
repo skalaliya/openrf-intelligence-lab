@@ -134,7 +134,8 @@ plainly that clustering is not a classifier here.
 re-splits, without the main test split, and judged on chance-corrected ARI and NMI rather than
 purity, which favours labellings with fewer classes. On validation the hypothesis is supported:
 k-means agrees with SNR bin at ARI 0.31 against 0.17 for modulation, and below 5 dB most windows
-of every modulation share two noise-dominated clusters. Report:
+of every modulation share two noise-dominated clusters. On the confirmation corpus the k-means
+result holds (0.25 against 0.18), but the Gaussian mixture's narrow lean reverses. Report:
 [EXP-009](../experiments/EXP-009-unsupervised-structure/).
 
 ### Phase 4 · EXP-010 Closing the EXP-007 gaps (depends on: phases 1 and 2)

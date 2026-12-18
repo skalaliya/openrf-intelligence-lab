@@ -182,7 +182,8 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
             <p className="callout" style={{ marginTop: 12 }}>
               The clusters are real (far above random) but they are not modulation classes. Below 5 dB most windows, whatever their modulation,
               share one of two noise-dominated clusters; above it, clusters turn modulation-specific (pure OOK, pure FSK, QPSK). Interference
-              barely shapes them. For open-set detection on recorded data, features need SNR normalisation first.
+              barely shapes them. The k-means result holds on the confirmation corpus; a Gaussian mixture's weaker lean reverses there, so
+              the pattern depends on the method. For open-set detection on recorded data, features need SNR normalisation first.
             </p>
           </Card>
         )}
