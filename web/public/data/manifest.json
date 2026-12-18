@@ -11,6 +11,7 @@
   },
   "n_recordings": 480,
   "n_windows": 14880,
+  "dropped_windows": {},
   "feature_columns": [
     "power_db",
     "papr_db",
@@ -47,8 +48,8 @@
   "raw_bytes": 251658240,
   "parquet_bytes": 1904443,
   "timings_s": {
-    "validate": 3.258,
-    "features": 15.451
+    "validate": 3.401,
+    "features": 16.955
   },
-  "total_s": 21.567
+  "total_s": 23.056
 }

@@ -196,6 +196,16 @@ def test_all_zeros(tmp_path: Path) -> None:
     assert rep.dc_offset_dbc == -300.0 and rep.clip_fraction == 0.0
 
 
+@pytest.mark.parametrize("value", [0.3 + 0.1j, 1.0 + 0.0j, -0.5j])
+def test_constant_samples(tmp_path: Path, value: complex) -> None:
+    rep = _check(
+        _write(tmp_path, np.full(N, value)),
+        Status.FAIL,
+        ["no signal besides DC (constant samples)"],
+    )
+    assert rep.clip_fraction == 0.0 and rep.dc_offset_dbc == -300.0
+
+
 def test_some_non_finite_samples(tmp_path: Path) -> None:
     iq = _noise()
     iq[:7] = np.nan
@@ -319,6 +329,7 @@ def test_doc_lists_every_issue_text() -> None:
     src = (ROOT / "src" / "openrf" / "pipeline" / "validate.py").read_text()
     literals = set(re.findall(r'_fail\(rid, f?"([^"]+)"', src))
     literals |= set(re.findall(r'issues\.append\(f?"([^"]+)"', src))
+    assert len(literals) >= 17, "issue texts not found; did a call wrap across lines?"
     literals.add("metadata: ")  # schema errors: "metadata: <field>: <message>"
     doc = _doc()
     for text in literals:
@@ -367,3 +378,34 @@ def test_pipeline_quarantines_and_never_modifies_raw(
     assert client.get("/api/quarantine").json() == q
     monkeypatch.setattr(api, "DATA", tmp_path / "nowhere")
     assert client.get("/api/quarantine").status_code == 404
+
+
+def test_kept_warn_recordings_give_finite_features(tmp_path: Path) -> None:
+    """WARN recordings are kept, so their features must be usable: non-finite samples must
+    not leak into any column, and a window that cannot be measured is dropped and counted."""
+    import pandas as pd
+
+    from openrf.pipeline.features import FEATURE_COLUMNS
+    from openrf.pipeline.run import run_pipeline
+
+    n = 16_384
+    rng = np.random.default_rng(1)
+    nan = (rng.normal(size=n) + 1j * rng.normal(size=n)) * 0.1
+    nan[100:105] = np.nan
+    nan[9000] = np.inf
+    gap = (rng.normal(size=n) + 1j * rng.normal(size=n)) * 0.1
+    gap[4096:8192] = 0  # one window of dead air: no amplitude statistics to measure
+    sigmf.write(tmp_path / "raw" / "nan", nan, 1e6)
+    sigmf.write(tmp_path / "raw" / "gap", gap, 1e6)
+
+    m = run_pipeline(tmp_path, window=4096, hop=2048)
+
+    q = json.loads((tmp_path / "processed" / "quarantine.json").read_text())
+    assert [r["recording_id"] for r in q["recordings"]] == ["nan"]
+    assert q["recordings"][0]["issues"] == ["6 non-finite samples"]
+    f = pd.read_parquet(tmp_path / "processed" / "features.parquet")
+    assert np.isfinite(f[list(FEATURE_COLUMNS)].to_numpy()).all()
+    assert m["dropped_windows"] == {"gap": 1}
+    assert (f["recording_id"] == "nan").sum() == 7 and (f["recording_id"] == "gap").sum() == 6
+    recs = pd.read_parquet(tmp_path / "processed" / "recordings.parquet").set_index("recording_id")
+    assert recs.loc["nan", "validation"] == "WARN" and recs.loc["gap", "n_windows"] == 6

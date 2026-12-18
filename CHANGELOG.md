@@ -48,6 +48,11 @@ All notable changes are recorded here. The format follows
 - `clean()` returns zeros, flagged `degenerate`, for a constant or silent signal. It used to scale
   the rounding error left by DC removal up to unit power.
 - The Pipeline page said the corpus warnings were DC offsets; 16 of the 30 are clipping.
+- A recording kept with a non-finite-samples warning put NaN into `power_db` for the windows
+  touching those samples; raw power is now measured over finite samples only.
+- A constant recording was kept as WARN and produced meaningless features; it now fails with
+  "no signal besides DC (constant samples)". Windows of dead air are dropped, never imputed, and
+  counted in the manifest's new `dropped_windows`.
 - `.pre-commit-config.yaml`: optional git hooks that run the same `ruff check` and
   `ruff format --check` as `make lint`, using the ruff version locked in `uv.lock`.
 

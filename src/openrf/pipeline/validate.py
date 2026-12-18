@@ -22,6 +22,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from openrf.io import sigmf
+from openrf.pipeline.features import DEGENERATE_POWER_RATIO
 from openrf.provenance import Provenance
 
 CLIP_LEVEL = 0.999
@@ -153,6 +154,9 @@ def validate_recording(meta_path: Path, clip_threshold: float = CLIP_LEVEL) -> V
         status = Status.FAIL
     elif p == 0:
         issues.append("all-zero recording")
+        status = Status.FAIL
+    elif float(np.mean(np.abs(x - np.mean(x)) ** 2)) <= p * DEGENERATE_POWER_RATIO:
+        issues.append("no signal besides DC (constant samples)")
         status = Status.FAIL
     else:
         clip = float(

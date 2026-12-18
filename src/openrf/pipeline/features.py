@@ -165,6 +165,18 @@ def shift_gain(features: pd.DataFrame, gain_db: float) -> pd.DataFrame:
     return out
 
 
+def n_windows(n_samples: int, window: int = 4096, hop: int = 2048) -> int:
+    """How many windows ``extract`` visits in a recording of ``n_samples``."""
+    return len(range(0, n_samples - window + 1, hop))
+
+
+def _has_signal(w: ComplexArray) -> bool:
+    """False for a window with no power besides its own DC (the rule ``clean`` applies)."""
+    total = float(np.mean(np.abs(w) ** 2))
+    ac = float(np.mean(np.abs(w - np.mean(w)) ** 2))
+    return ac > total * DEGENERATE_POWER_RATIO
+
+
 def extract(
     iq: ComplexArray, fs: float, window: int = 4096, hop: int = 2048
 ) -> list[dict[str, float]]:
@@ -173,9 +185,14 @@ def extract(
     rows = []
     x, _ = clean(iq)
     for i, start in enumerate(range(0, x.size - window + 1, hop)):
+        w = x[start : start + window]
+        if not _has_signal(w):
+            continue  # dead air: nothing to measure; run_pipeline counts it as dropped
         raw = iq[start : start + window]
-        raw_p = 10 * np.log10(max(float(np.mean(np.abs(raw) ** 2)), 1e-30))
-        feats = window_features(x[start : start + window], fs, raw_p)
+        ok = np.isfinite(raw.real) & np.isfinite(raw.imag)
+        raw_mean = float(np.mean(np.abs(raw[ok]) ** 2)) if ok.any() else 0.0
+        raw_p = 10 * np.log10(max(raw_mean, 1e-30))
+        feats = window_features(w, fs, raw_p)
         feats["window_index"] = float(i)
         feats["start_sample"] = float(start)
         rows.append(feats)

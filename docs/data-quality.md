@@ -72,12 +72,13 @@ it is not.
 | NaN or infinite samples | any | WARN | `<n> non-finite samples` |
 | No finite sample at all | — | FAIL | `no finite samples` |
 | Zero power across the finite samples | — | FAIL | `all-zero recording` |
+| No power besides DC: every finite sample is the same, to within what float32 resolves (AC power at most about -138 dB of total) | — | FAIL | `no signal besides DC (constant samples)` |
 | Clipping: I or Q at or above **0.999** of full scale | more than **0.1%** of samples | WARN | `clipping on <x>% of samples (ADC over-range)` |
 | DC component relative to total power | stronger than **-20 dBc** | WARN | `strong DC component (<x> dBc)` |
 
 The clipping and DC checks are measured over the finite samples only and are skipped for a
-recording with no finite samples or zero power (it has already failed, and a ratio to zero power
-means nothing). Full scale is 1.0 after the datatype is decoded: `ci16_le` is divided by 32768,
+recording that has already failed one of the three checks above it (a ratio to zero power means
+nothing, and a constant recording would only repeat its failure as "strong DC"). Full scale is 1.0 after the datatype is decoded: `ci16_le` is divided by 32768,
 and `cu8` is centred on 127.5 and divided by 127.5.
 
 ### 4. Provenance
@@ -114,8 +115,23 @@ Guarantees, checked with generated inputs (float32-range values mixed with NaN a
 - cleaning is idempotent: cleaning a cleaned signal changes nothing (to 1e-9);
 - the input array is not modified.
 
-Features are computed on the cleaned signal, except `power_db`, which is measured on the raw
-window so absolute level is still available to the models that use it.
+## Features from kept recordings
+
+WARN recordings stay in the datasets, so their features have to be usable. Features are computed
+per window (4096 samples, hop 2048) on the cleaned signal, except `power_db`, which is measured on
+the raw window so absolute level is still available to the models that use it. Two rules keep
+every feature value finite and meaningful:
+
+- `power_db` is measured over the window's **finite** samples only, so a NaN or infinite sample
+  cannot leak into it.
+- A window that **cannot be measured is dropped, never imputed**: one with no power besides its
+  own DC (dead air, by the same -138 dB rule as cleaning), or one where any feature comes out
+  non-finite. The manifest's `dropped_windows` gives the count per recording, and the pipeline log
+  records a `windows_dropped` event. On the current corpus nothing is dropped.
+
+`tests/test_validation_faults.py::test_kept_warn_recordings_give_finite_features` runs a
+recording with NaN and infinite samples and one with a window of dead air through the pipeline,
+and checks that every feature column is finite and the dropped window is counted.
 
 ## Known limits
 
