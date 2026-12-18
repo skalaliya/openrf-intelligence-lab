@@ -116,9 +116,10 @@ def generate_corpus(
 ) -> list[Scenario]:
     """Write ``n_recordings`` SigMF recordings into ``out_dir``.
 
-    ``id_prefix`` names the recordings (``rec_0000``...). A second corpus drawn
-    with another seed must use another prefix, so recording IDs stay unique
-    across corpora and a leak between them is detectable.
+    ``id_prefix`` names the recordings (``rec_0000``...). A second corpus uses
+    another prefix so its IDs never collide with the first. The prefix does not
+    change the samples: independence between corpora comes from the seed, and
+    ``openrf.ml.common.load_confirmation`` checks it by data checksum.
     """
     rng = np.random.default_rng(seed)
     out_dir.mkdir(parents=True, exist_ok=True)

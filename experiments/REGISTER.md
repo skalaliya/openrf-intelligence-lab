@@ -35,14 +35,15 @@ experiment and only after its decisions are frozen on validation.
 
 | Date | Experiment | Held-out set | What was scored | Decisions taken after seeing it |
 |---|---|---|---|---|
-| 2026-12-18 | EXP-001 v1 | Main test | Six classifiers on CFO-sensitive cumulants | Features redesigned (v2); documented as a failure |
+| 2026-12-18 | EXP-001 v1 | Test split of the earlier 240-recording corpus (48 recordings) | Six classifiers on CFO-sensitive cumulants; MLP selected on validation | Features redesigned (v2); documented as a failure |
 | 2026-12-18 | EXP-001 v2 | Main test | Six classifiers, SVM selected on validation | None |
 | 2026-12-18 | EXP-002 | Grouped test, seeds 0–4 | Random vs grouped split | None |
 | 2026-12-18 | EXP-003 | Main test | SNR regressors vs classical estimators | None |
 | 2026-12-18 | EXP-004 | Main test | Isolation forest vs spectral-peak heuristic | None |
 | 2026-12-18 | EXP-005 | Simulated BER/PER sweeps | Simulator vs closed-form theory (no learned model) | None |
-| 2026-12-17 | EXP-007 | Main test | SVM, raw-I/Q ResNet, spectrogram CNN; CNN selected on validation | None |
-| 2026-12-18 | Informal (not in repo) | Main test | SVM without `power_db` (88.6 %); PCA; k-means | None adopted: re-run properly as EXP-008 / EXP-009, decided on validation |
+| 2026-12-18 | EXP-007 | Main test | SVM, raw-I/Q ResNet, spectrogram CNN; CNN selected on validation | None |
+| 2026-12-18 | Informal (not in repo) | Main test | SVM without `power_db` (88.6 % vs the 85.3 % EXP-001 test baseline) | None adopted: re-run properly as EXP-008, decided on validation |
+| 2026-12-18 | Informal (not in repo) | Split not recorded | PCA before the SVM; k-means clusters | None adopted: re-run as EXP-008 / EXP-009 |
 | 2026-12-18 | EXP-001 v2 re-run | Main test | Reproduction check after moving the bootstrap into `common.py`: every accuracy and interval identical | None |
 | — | — | Confirmation | Generated (deterministic: 480 recordings, 14,880 windows); never scored | — |
 
@@ -57,8 +58,8 @@ evidence. New claims are decided on validation and confirmed on the confirmation
 - `paired_bootstrap`: the difference between two models on the same windows, with its interval
   and whether it excludes zero.
 - `multi_seed`: runs a training function over seeds 0–4 and reports mean, spread and every seed.
-- `load_confirmation`: reads the confirmation corpus and refuses it if any recording ID is shared
-  with the main corpus.
+- `load_confirmation`: reads the confirmation corpus and refuses it if any recording has the same
+  samples (sha256) as one in the main corpus, whatever it is called.
 
 ## Template
 

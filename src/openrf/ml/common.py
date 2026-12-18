@@ -89,21 +89,37 @@ def assert_disjoint(*frames: pd.DataFrame) -> None:
             seen[str(rid)] = i
 
 
+def assert_no_shared_samples(main: pd.DataFrame, other: pd.DataFrame) -> None:
+    """Raise if any recording in ``other`` has the same samples (sha256 of the
+    data file) as one in ``main``, whatever it is called."""
+    shared = set(main["sha256"]) & set(other["sha256"])
+    if shared:
+        names = other.loc[other["sha256"].isin(shared), "recording_id"].tolist()
+        raise ValueError(
+            f"{len(shared)} recording(s) share samples with the main corpus, e.g. {names[:3]}; "
+            "the confirmation corpus must be generated with its own seed (`make confirm`)"
+        )
+
+
 def load_confirmation(data_dir: Path) -> pd.DataFrame:
     """Feature windows of the confirmation corpus in ``data_dir/confirm``.
 
-    Checked against the main corpus: a shared recording ID means the two were
-    not generated independently, and the confirmation score would be a leak.
+    Checked against the main corpus by content, not by name: confirmation IDs
+    (``conf_*``) can never collide with main IDs (``rec_*``), so the guard
+    compares the sha256 of every recording's samples. A match means the two
+    corpora were not drawn independently and a confirmation score would leak.
     """
-    path = data_dir / CONFIRM_SUBDIR / "processed" / "features.parquet"
-    if not path.exists():
-        raise FileNotFoundError(
-            f"no confirmation corpus at {path.parent}; run `make confirm` first"
+    processed = data_dir / CONFIRM_SUBDIR / "processed"
+    if not (processed / "features.parquet").exists():
+        raise FileNotFoundError(f"no confirmation corpus at {processed}; run `make confirm` first")
+    conf = pd.read_parquet(processed / "features.parquet")
+    main = data_dir / "processed"
+    if (main / "recordings.parquet").exists():
+        assert_no_shared_samples(
+            pd.read_parquet(main / "recordings.parquet", columns=["recording_id", "sha256"]),
+            pd.read_parquet(processed / "recordings.parquet", columns=["recording_id", "sha256"]),
         )
-    conf = pd.read_parquet(path)
-    main = data_dir / "processed" / "features.parquet"
-    if main.exists():
-        assert_disjoint(pd.read_parquet(main, columns=["recording_id"]), conf)
+        assert_disjoint(pd.read_parquet(main / "features.parquet", columns=["recording_id"]), conf)
     return conf
 
 

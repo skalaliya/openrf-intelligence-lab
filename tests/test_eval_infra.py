@@ -141,6 +141,20 @@ def test_confirmation_corpus_is_disjoint_and_write_once(
     assert "refusing to overwrite" in capsys.readouterr().out
 
 
+def test_confirmation_with_the_main_seed_is_rejected_whatever_its_name(tmp_path: Path) -> None:
+    # Same seed, different prefix: new names, identical samples. A name-based
+    # check would pass this; the checksum check must not.
+    from openrf.pipeline.run import run_pipeline
+
+    generate_corpus(tmp_path / "raw", n_recordings=3, n_samples=16_384, seed=7)
+    run_pipeline(tmp_path)
+    conf = tmp_path / common.CONFIRM_SUBDIR
+    generate_corpus(conf / "raw", n_recordings=3, n_samples=16_384, seed=7, id_prefix="conf")
+    run_pipeline(conf)
+    with pytest.raises(ValueError, match="share samples"):
+        common.load_confirmation(tmp_path)
+
+
 # ------------------------------------------------------------ ledger
 
 
