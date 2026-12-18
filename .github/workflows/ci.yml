@@ -54,8 +54,6 @@ jobs:
   e2e:
     name: E2E · CLI chain → API → browser
     runs-on: ubuntu-latest
-    env:
-      OPENRF_E2E_ROOT: ${{ runner.temp }}/openrf-e2e
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -75,6 +73,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Corpus → pipeline → experiments → build → Playwright (static and live)
         working-directory: web
+        env:
+          OPENRF_E2E_ROOT: ${{ runner.temp }}/openrf-e2e
         run: npm run e2e
       - name: Upload Playwright report
         if: failure()
