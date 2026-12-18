@@ -18,6 +18,14 @@ All notable changes are recorded here. The format follows
 - `docs/roadmap.md`: the v0.2 "Evidence" plan (confirmation corpus, EXP-008 to EXP-010,
   data-quality contract, end-to-end CI, hardware bill of materials).
 - `dl` pytest marker: `uv run pytest -m "not dl"` skips the PyTorch tests.
+- Confirmation corpus: `make confirm` / `openrf confirm-corpus` writes a separate held-out
+  corpus (seed 2026, recordings `conf_*`) into `data/confirm` and refuses to overwrite it.
+  `openrf corpus --id-prefix` names recordings.
+- `openrf.ml.common`: `recording_bootstrap` (one implementation shared by EXP-001 and EXP-007,
+  replacing two copies), `paired_bootstrap`, `multi_seed` and `load_confirmation`, which rejects a
+  confirmation corpus sharing any recording samples (by sha256) with the main corpus.
+- Test-use ledger in `experiments/REGISTER.md`, with a test that fails if an experiment with
+  results is missing from it.
 - CodeQL code scanning (Python, TypeScript and the workflows themselves) on pushes and PRs to
   `main` and weekly, using the `security-extended` query suite.
 

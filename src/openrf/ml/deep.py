@@ -54,7 +54,15 @@ from sklearn.svm import SVC
 from torch import Tensor, nn
 
 from openrf.io import sigmf
-from openrf.ml.common import EXPERIMENTS_DIR, X, group_split, load_features, md_table, write_results
+from openrf.ml.common import (
+    EXPERIMENTS_DIR,
+    X,
+    group_split,
+    load_features,
+    md_table,
+    recording_bootstrap,
+    write_results,
+)
 from openrf.pipeline import features
 
 SEED = 0
@@ -321,23 +329,6 @@ def _by_snr(test: pd.DataFrame, correct: np.ndarray) -> list[dict[str, Any]]:
     return rows
 
 
-def _recording_bootstrap(
-    test: pd.DataFrame, values: np.ndarray, n_boot: int = 2000, seed: int = SEED
-) -> tuple[float, float]:
-    """95% interval of the window-weighted mean of ``values``, resampling
-    whole recordings (the unit of independence)."""
-    per = (
-        test.assign(v=values.astype(np.float64))
-        .groupby("recording_id")["v"]
-        .agg(["sum", "count"])
-        .to_numpy()
-    )
-    rng = np.random.default_rng(seed)
-    idx = rng.integers(0, len(per), size=(n_boot, len(per)))
-    stat = per[idx, 0].sum(axis=1) / per[idx, 1].sum(axis=1)
-    return float(np.quantile(stat, 0.025)), float(np.quantile(stat, 0.975))
-
-
 def _recording_vote(test: pd.DataFrame, pred: np.ndarray) -> float:
     vote = (
         test.assign(pred=pred)
@@ -419,7 +410,7 @@ def exp007_deep_learning(
             "val_accuracy": val_acc[name],
             "test_accuracy": float(correct.mean()),
             "test_macro_f1": float(f1_score(y_te, p, average="macro")),
-            "test_accuracy_ci95": _recording_bootstrap(s.test, correct),
+            "test_accuracy_ci95": recording_bootstrap(s.test, correct),
             "recording_level_accuracy": _recording_vote(s.test, p),
             "accuracy_by_snr": _by_snr(s.test, correct),
             "per_class_recall": {lab: float(correct[y_te == lab].mean()) for lab in labels},
@@ -429,7 +420,7 @@ def exp007_deep_learning(
         if name != ref:
             diff = correct.astype(np.float64) - ref_correct.astype(np.float64)
             m["delta_vs_svm"] = float(diff.mean())
-            m["delta_vs_svm_ci95"] = _recording_bootstrap(s.test, diff)
+            m["delta_vs_svm_ci95"] = recording_bootstrap(s.test, diff)
         metrics[name] = m
 
     learned = [k for k in metrics if k != ref]

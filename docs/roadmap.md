@@ -29,7 +29,7 @@ v0.2 on:
 
 1. **Decisions use validation only.** Feature selection, PCA dimension, cluster count and model
    choice are picked on the validation split.
-2. **A fresh confirmation corpus** (`openrf --data data/confirm corpus --seed 2026`, same generator, new recordings)
+2. **A fresh confirmation corpus** (`make confirm`: same generator, seed 2026, new recordings)
    is generated once and scored once per experiment, after the decision is frozen. The original
    test split stays for comparability with v0.1 numbers.
 3. **A test-use ledger** in `experiments/REGISTER.md` records which experiment touched which split
@@ -55,9 +55,8 @@ and 5 are independent of each other once phase 1 has landed.
 
 ### Phase 1 · Evaluation infrastructure (depends on: phase 0)
 
-- The CLI already takes `--seed` and a global `--data`, so the confirmation corpus is
-  `openrf --data data/confirm corpus --seed 2026` then `openrf --data data/confirm pipeline`. Add a
-  Makefile target and a guard that refuses to overwrite an existing confirmation corpus.
+- `make confirm` (`openrf confirm-corpus`): seed 2026, recording IDs `conf_*`, written to
+  `data/confirm` and processed; it refuses to overwrite an existing confirmation corpus.
 - `src/openrf/ml/common.py`: `confirm_split()` loader, `paired_bootstrap()` (promote
   `_recording_bootstrap` from `deep.py`), `multi_seed()` runner returning mean, standard deviation and per-seed rows.
 - Test-use ledger table in `REGISTER.md`.
@@ -65,7 +64,9 @@ and 5 are independent of each other once phase 1 has landed.
   returns an interval containing zero for identical predictions; `multi_seed` is deterministic.
 
 **Done when:** any experiment can report "validation / original test / confirmation" with one
-flag.
+flag. **Done** in the phase 1 pull request: `make confirm`, `openrf.ml.common`
+(`recording_bootstrap`, `paired_bootstrap`, `multi_seed`, `load_confirmation`) and the ledger in
+`experiments/REGISTER.md`.
 
 ### Phase 2 · EXP-008 Feature analysis: ablation, importance and PCA (depends on: phase 1)
 

@@ -19,6 +19,7 @@ web/dist/
 data/raw/*
 data/interim/*
 data/processed/*
+data/confirm/
 !data/**/.gitkeep
 
 # Local tooling / editor

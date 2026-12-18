@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 91 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 103 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -183,6 +183,9 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
   validation rules and the API.
 - **6 model tests** check that the network inputs line up window for window with the feature
   pipeline, that phase augmentation preserves power, and that the CNN learns a toy problem.
+- **12 evaluation tests** check the recording-level and paired bootstraps, multi-seed summaries,
+  that the confirmation corpus shares no samples with the main one and is never overwritten, and
+  that every experiment appears in the test-use ledger.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
 - **CI** runs ruff, `mypy --strict`, pytest with coverage, and the web typecheck, lint, tests and
   build on every push.

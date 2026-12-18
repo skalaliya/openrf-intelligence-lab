@@ -1,5 +1,5 @@
 # Common tasks. Run `make help` for the list.
-.PHONY: help install check lint typecheck test web-check data experiments deep serve dev parity clean
+.PHONY: help install check lint typecheck test web-check data confirm experiments deep serve dev parity clean
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -26,6 +26,9 @@ check: lint typecheck test web-check  ## everything CI runs
 data:            ## generate the simulated corpus and run the pipeline
 	uv run openrf corpus
 	uv run openrf pipeline
+
+confirm:         ## generate the held-out confirmation corpus into data/confirm (refuses to overwrite)
+	uv run openrf confirm-corpus
 
 experiments:     ## run EXP-001..005 (fast) and export results to the web app; see `make deep` for EXP-007
 	uv run openrf experiments
