@@ -16,7 +16,7 @@ whole pipeline still runs.
 | EXP-007 deep learning (raw-I/Q ResNet 75.4 %, spectrogram CNN 91.1 %, SVM 85.3 %) | Merged in #3 | Phase 0: stale references, `dl` test marker, Research page |
 | Data validation (FAIL: bad metadata schema, missing or mis-sized data file, all-zero data; WARN: non-finite, clipping > 0.1 %, DC > −20 dBc, no provenance) | On `main`, `pipeline/validate.py` | No fault-injection tests, no written data contract; counts reach the manifest but failed recordings are not listed in one place |
 | Cleaning (non-finite → 0, DC removal, power normalisation, raw files untouched) | On `main`, `pipeline/features.py:clean` | Not documented as a contract |
-| PCA, k-means | One-off analysis, **not in the repo** | Needs a hypothesis, code, tests and a report. PCA: done in EXP-008 (phase 2); k-means: phase 3 |
+| PCA, k-means | One-off analysis, **not in the repo** | Needs a hypothesis, code, tests and a report. PCA: done in EXP-008 (phase 2); k-means and GMM: done in EXP-009 (phase 3) |
 | "Drop `power_db` lifts the SVM to 88.6 %" | One-off analysis, **measured on the test split** | Re-run properly as EXP-008 (phase 2): no accuracy gain on the confirmation corpus, but `power_db` makes the model fragile to receiver gain |
 | Hardware cost in AUD | One-off estimate, **not in the repo** | Needs a dated bill of materials with sources |
 | End-to-end test (corpus → pipeline → experiments → web) | Not present | Unit tests only; nothing runs the full chain in CI |
@@ -123,11 +123,19 @@ baseline. A 2-D PCA projection coloured three ways goes in the report as a figur
 **Why it matters.** It sets up the real use of clustering in this project: flagging transmitters
 that match no known class once recorded data exists (open-set detection, after EXP-006).
 
-**Files:** `src/openrf/ml/analysis.py` (`exp009_clustering`), `experiments/EXP-009-unsupervised-structure/`,
-tests that ARI/NMI behave on a synthetic two-blob dataset.
+**Files:** `src/openrf/ml/clustering.py` (`exp009_clustering`, `exp009_confirm`; a module of its
+own rather than `analysis.py`), `experiments/EXP-009-unsupervised-structure/`, tests that ARI/NMI
+behave on a synthetic two-blob dataset.
 
 **Done when:** the hypothesis is answered with ARI/NMI plus baselines, and the report states
 plainly that clustering is not a classifier here.
+
+**Done** in the phase 3 pull request. Clusters were fitted on the EXP-008 feature set over five
+re-splits, without the main test split, and judged on chance-corrected ARI and NMI rather than
+purity, which favours labellings with fewer classes. On validation the hypothesis is supported:
+k-means agrees with SNR bin at ARI 0.31 against 0.17 for modulation, and below 5 dB most windows
+of every modulation share two noise-dominated clusters. Report:
+[EXP-009](../experiments/EXP-009-unsupervised-structure/).
 
 ### Phase 4 · EXP-010 Closing the EXP-007 gaps (depends on: phases 1 and 2)
 

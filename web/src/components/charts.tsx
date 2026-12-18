@@ -335,3 +335,44 @@ export function Heatmap({ labels, matrix }: { labels: string[]; matrix: number[]
     </div>
   );
 }
+
+const CATEGORY_COLORS = ["#22d3ee", "#a78bfa", "#f472b6", "#34d399", "#fbbf24", "#f87171", "#60a5fa", "#c084fc", "#4ade80", "#fb923c", "#e879f9", "#2dd4bf", "#facc15", "#94a3b8"];
+
+/** Sort "(5, 10]" after "(0, 5]" and "cluster 10" after "cluster 9". */
+function naturalKey(s: string): [string, number] {
+  const m = /-?\d+(\.\d+)?/.exec(s);
+  return m ? [s.slice(0, m.index), parseFloat(m[0])] : [s, 0];
+}
+
+export function ScatterChart({ x, y, category, height = 280 }: { x: number[]; y: number[]; category: string[]; height?: number }) {
+  const W = 560;
+  const H = height;
+  const p = { l: 12, r: 12, t: 12, b: 12 };
+  const q = (v: number[], f: number) => [...v].sort((a, b) => a - b)[Math.floor(f * (v.length - 1))];
+  const [x0, x1, y0, y1] = [q(x, 0.005), q(x, 0.995), q(y, 0.005), q(y, 0.995)];
+  const sx = (v: number) => p.l + ((Math.min(Math.max(v, x0), x1) - x0) / (x1 - x0 || 1)) * (W - p.l - p.r);
+  const sy = (v: number) => H - p.b - ((Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0 || 1)) * (H - p.t - p.b);
+  const cats = [...new Set(category)].sort((a, b) => {
+    const [pa, na] = naturalKey(a);
+    const [pb, nb] = naturalKey(b);
+    return pa === pb ? na - nb : pa.localeCompare(pb);
+  });
+  const color = new Map(cats.map((c, i) => [c, CATEGORY_COLORS[i % CATEGORY_COLORS.length]]));
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="scatter plot">
+        <rect x={0.5} y={0.5} width={W - 1} height={H - 1} fill="none" stroke={GRID} />
+        {x.map((xv, i) => (
+          <circle key={i} cx={sx(xv)} cy={sy(y[i])} r={2.2} fill={color.get(category[i])} fillOpacity={0.75} />
+        ))}
+      </svg>
+      <div className="row" style={{ gap: 12, fontSize: 11.5, color: "var(--muted)", marginTop: 6 }}>
+        {cats.map((c) => (
+          <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span style={{ width: 9, height: 9, borderRadius: 9, background: color.get(c) }} />{c}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ openrf experiments [--only EXP-002]    # run research experiments
 openrf experiments --only EXP-007      # deep learning (needs `uv sync --group dl`)
 openrf experiments --only EXP-008      # feature analysis on validation; freezes a decision
 openrf experiments --only EXP-008 --confirm   # score that decision once on the confirmation corpus
+openrf experiments --only EXP-009      # clustering on validation (--confirm likewise, once)
 openrf simulate    --mod QPSK --snr 12 --out data/raw/demo
 openrf inspect     data/raw/rec_0001.sigmf-meta
 openrf link        --distance 2000 --mod QPSK
@@ -72,24 +73,21 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
     from openrf.ml import experiments as E
 
     data = Path(a.data)
-    if a.confirm and a.only != "EXP-008":
-        print("--confirm is only for EXP-008")
+    if a.confirm and a.only not in ("EXP-008", "EXP-009"):
+        print("--confirm is only for EXP-008 and EXP-009")
         return 2
-    if a.only == "EXP-008":
-        from openrf.ml import analysis
-
-        if a.confirm:
-            try:
-                analysis.exp008_confirm(data)
-            except (FileNotFoundError, RuntimeError) as e:
-                print(f"error: {e}")
-                return 1
+    if a.only in ("EXP-008", "EXP-009"):
+        if a.only == "EXP-008":
+            from openrf.ml.analysis import exp008_confirm as confirm
+            from openrf.ml.analysis import exp008_feature_analysis as develop
         else:
-            try:
-                analysis.exp008_feature_analysis(data)
-            except RuntimeError as e:
-                print(f"error: {e}")
-                return 1
+            from openrf.ml.clustering import exp009_clustering as develop
+            from openrf.ml.clustering import exp009_confirm as confirm
+        try:
+            (confirm if a.confirm else develop)(data)
+        except (FileNotFoundError, RuntimeError) as e:
+            print(f"error: {e}")
+            return 1
     elif a.only == "EXP-007":
         try:
             from openrf.ml import deep
@@ -248,12 +246,21 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("experiments", help="run ML/validation experiments")
     c.add_argument(
         "--only",
-        choices=["EXP-001", "EXP-002", "EXP-003", "EXP-004", "EXP-005", "EXP-007", "EXP-008"],
+        choices=[
+            "EXP-001",
+            "EXP-002",
+            "EXP-003",
+            "EXP-004",
+            "EXP-005",
+            "EXP-007",
+            "EXP-008",
+            "EXP-009",
+        ],
     )
     c.add_argument(
         "--confirm",
         action="store_true",
-        help="EXP-008 only: score the frozen decision once on the confirmation corpus",
+        help="EXP-008/009 only: score the frozen decision once on the confirmation corpus",
     )
     c.add_argument("--epochs", type=int, default=20, help="EXP-007 training epochs")
     c.set_defaults(fn=_cmd_experiments)

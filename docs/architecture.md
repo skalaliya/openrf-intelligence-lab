@@ -17,7 +17,7 @@ flowchart LR
     DSP["openrf.dsp<br/>FFT · PSD · filters · estimators · demod"]
     IO["openrf.io.sigmf<br/>SigMF read/write"]
     PIPE["openrf.pipeline<br/>validate → clean → features"]
-    ML["openrf.ml<br/>EXP-001…008"]
+    ML["openrf.ml<br/>EXP-001…009"]
   end
   subgraph Data["data/ (medallion layout)"]
     RAW["raw/<br/>*.sigmf-data + *.sigmf-meta"]

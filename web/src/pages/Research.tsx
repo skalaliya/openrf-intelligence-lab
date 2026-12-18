@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
-import { BarChart, Heatmap, LineChart } from "../components/charts";
+import { BarChart, Heatmap, LineChart, ScatterChart } from "../components/charts";
 import { Panel, ProvenanceBadge, Stat } from "../components/ui";
 import { loadJson, type EngineKind } from "../lib/backend";
 
@@ -34,6 +34,7 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
   const e7 = b["EXP-007-deep-learning"];
   const svm7 = "svm_features (EXP-001 reference)";
   const e8 = b["EXP-008-feature-analysis"];
+  const e9 = b["EXP-009-unsupervised-structure"];
   const pts = (v: number) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)} pts`;
   const colors: Record<string, string> = { BPSK: "#22d3ee", QPSK: "#a78bfa", QAM16: "#f472b6", FSK2: "#34d399" };
 
@@ -154,6 +155,38 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
           </Card>
         )}
 
+        {e9 && (
+          <Card id="EXP-009" title="What do clusters find?" q="Without labels, does the feature space organise itself by modulation, or by something else?"
+            h="k-means groups windows by SNR rather than by modulation (judged on ARI and on NMI above a random baseline).">
+            <div className="stats">
+              <Stat label="Frozen k (no labels)" value={`${e9.decision.k_kmeans} / ${e9.decision.k_gmm}`} sub="k-means by silhouette / GMM by BIC" />
+              <Stat label="k-means ARI, SNR bin" value={e9.scores.kmeans.snr_bin.ari.mean.toFixed(2)} tone="good" sub={`± ${e9.scores.kmeans.snr_bin.ari.std.toFixed(2)} over ${e9.seeds.length} re-splits`} />
+              <Stat label="k-means ARI, modulation" value={e9.scores.kmeans.modulation.ari.mean.toFixed(2)} tone="warn" sub="random clusters score 0" />
+              {e9.confirmation
+                ? <Stat label="Confirmation corpus" value={e9.confirmation.supported.kmeans ? "holds" : "does not hold"} tone={e9.confirmation.supported.kmeans ? "good" : "bad"}
+                    sub={`k-means ARI ${e9.confirmation.scores.kmeans.snr_bin.ari.toFixed(2)} SNR vs ${e9.confirmation.scores.kmeans.modulation.ari.toFixed(2)} modulation`} />
+                : <Stat label="Confirmation corpus" value="not scored" sub="run once with --confirm" />}
+            </div>
+            <div className="grid g2" style={{ marginTop: 10 }}>
+              <ClusterScatter fig={e9.figure} />
+              <div>
+                <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>Adjusted Rand index against each labelling (validation)</h4>
+                <BarChart fmt={(v) => v.toFixed(2)} max={0.5}
+                  data={(["kmeans", "gmm", "kmeans_k7"] as const).flatMap((m) => (["snr_bin", "modulation", "interference"] as const).map((t) => ({
+                    label: `${{ kmeans: "k-means", gmm: "GMM", kmeans_k7: "k-means k=7" }[m]} · ${{ snr_bin: "SNR", modulation: "modulation", interference: "interference" }[t]}`,
+                    value: e9.scores[m][t].ari.mean,
+                    tone: t === "snr_bin" ? undefined : "base",
+                  })))} />
+              </div>
+            </div>
+            <p className="callout" style={{ marginTop: 12 }}>
+              The clusters are real (far above random) but they are not modulation classes. Below 5 dB most windows, whatever their modulation,
+              share one of two noise-dominated clusters; above it, clusters turn modulation-specific (pure OOK, pure FSK, QPSK). Interference
+              barely shapes them. For open-set detection on recorded data, features need SNR normalisation first.
+            </p>
+          </Card>
+        )}
+
         {e2 && (
           <Card id="EXP-002" title="Leakage from overlapping windows" q="How much does a window-level random split overstate performance?"
             h="Because windows from one recording share emitter, channel and samples, random splits inflate scores substantially.">
@@ -244,6 +277,22 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
         )}
       </div>
     </>
+  );
+}
+
+function ClusterScatter({ fig }: { fig: Record<string, any> }) {
+  const views = [["modulation", "modulation"], ["snr_bin", "SNR bin"], ["interference", "interference"], ["kmeans", "k-means cluster"]] as const;
+  const [view, setView] = useState<(typeof views)[number][0]>("snr_bin");
+  return (
+    <div>
+      <div className="row" style={{ marginBottom: 8 }}>
+        <span style={{ fontSize: 12, color: "var(--muted)" }}>2-D PCA of validation windows, coloured by</span>
+        {views.map(([k, label]) => (
+          <button key={k} className={view === k ? "primary" : undefined} style={{ padding: "3px 8px", fontSize: 11.5 }} onClick={() => setView(k)}>{label}</button>
+        ))}
+      </div>
+      <ScatterChart x={fig.x} y={fig.y} category={fig[view]} height={260} />
+    </div>
   );
 }
 

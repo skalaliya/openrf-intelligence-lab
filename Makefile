@@ -1,5 +1,5 @@
 # Common tasks. Run `make help` for the list.
-.PHONY: help install check lint typecheck test web-check data confirm experiments features deep serve dev parity clean
+.PHONY: help install check lint typecheck test web-check data confirm experiments features clusters deep serve dev parity clean
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -30,12 +30,15 @@ data:            ## generate the simulated corpus and run the pipeline
 confirm:         ## generate the held-out confirmation corpus into data/confirm (refuses to overwrite)
 	uv run openrf confirm-corpus
 
-experiments:     ## run EXP-001..005 (fast) and export results to the web app; see `make deep` for EXP-007 and `make features` for EXP-008
+experiments:     ## run EXP-001..005 (fast) and export results to the web app; see `make deep` for EXP-007 `make features` for EXP-008 and `make clusters` for EXP-009
 	uv run openrf experiments
 	uv run openrf export-web
 
 features:        ## run EXP-008 on validation (~5 min); then `make confirm` and `uv run openrf experiments --only EXP-008 --confirm`
 	uv run openrf experiments --only EXP-008
+
+clusters:        ## run EXP-009 on validation (~4 min); then once: `uv run openrf experiments --only EXP-009 --confirm`
+	uv run openrf experiments --only EXP-009
 
 deep:            ## run EXP-007 (CNNs on raw I/Q and spectrograms; ~30 min on a laptop CPU)
 	uv run openrf experiments --only EXP-007

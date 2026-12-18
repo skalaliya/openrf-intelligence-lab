@@ -37,6 +37,16 @@ All notable changes are recorded here. The format follows
   that re-extracts scaled I/Q to show that a gain change moves only `power_db`.
 - EXP-008 on the lab's Research page: the gain-shift curve, the PCA sweep and permutation
   importance.
+- EXP-009: unsupervised structure. k-means and a Gaussian mixture, with k chosen without labels
+  (silhouette, BIC), compared with modulation, SNR bin and the interference flag. Scores are
+  chance-corrected (ARI, NMI above a shuffled baseline) over five re-splits that never touch the
+  main test split. Clusters follow SNR more than modulation. Scored once on the confirmation
+  corpus with `--confirm`.
+- `openrf.ml.clustering` module, `make clusters`, a `figure.svg` written by the run, and 9 tests.
+- EXP-009 on the lab's Research page: a 2-D projection that can be coloured by modulation, SNR
+  bin, interference or cluster, and ARI against each labelling. New `ScatterChart` component.
+- `common.carried_confirmation` and `common.confirmation_guard`: the score-once rule shared by
+  EXP-008 and EXP-009.
 - CodeQL code scanning (Python, TypeScript and the workflows themselves) on pushes and PRs to
   `main` and weekly, using the `security-extended` query suite.
 

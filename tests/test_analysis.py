@@ -149,9 +149,10 @@ def test_a_changed_decision_cannot_reuse_the_confirmation_corpus(tmp_path: Path)
         "confirmation": {"date": "2026-12-18"},
     }
     path.write_text(json.dumps(old))
-    assert analysis._carried_confirmation(path, old["decision"]) == old["confirmation"]
+    keys = ("features", "pca_k")
+    assert common.carried_confirmation(path, old["decision"], keys) == old["confirmation"]
     changed = {**old["decision"], "pca_k": 3, "config": "1 features → PCA 3"}
     with pytest.raises(RuntimeError, match="cannot be confirmed"):
-        analysis._carried_confirmation(path, changed)
+        common.carried_confirmation(path, changed, keys)
     path.write_text(json.dumps({**old, "confirmation": None}))
-    assert analysis._carried_confirmation(path, changed) is None
+    assert common.carried_confirmation(path, changed, keys) is None
