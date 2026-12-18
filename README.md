@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 122 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 132 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -64,7 +64,7 @@ marked explicitly so that design is never confused with a result.
 | Signal, channel, ADC and link simulation | **Software, tested** against closed-form theory |
 | DSP library (FFT, PSD, filters, estimators, demodulators) | **Software, tested** |
 | SigMF data pipeline → validated Parquet feature store | **Software, tested** |
-| ML experiments EXP-001 to EXP-005, EXP-007 (deep learning), EXP-008 (feature analysis) and EXP-009 (clustering) | **Implemented**, on simulated data |
+| ML experiments EXP-001 to EXP-005, EXP-007 (deep learning), EXP-008 (feature analysis), EXP-009 (clustering) and EXP-010 (fusion, offset invariance) | **Implemented**, on simulated data |
 | Interactive lab (Python engine + in-browser engine) | **Implemented**, parity-tested |
 | SoapySDR receive adapter | Code exists, **unvalidated** (not yet run on hardware) |
 | Custom LNA front end, I/Q down-converter + ADC | **Designed** on paper; not built |
@@ -129,6 +129,7 @@ with the model selected on validation and the test set used once. Each report li
 | [EXP-007](experiments/EXP-007-deep-learning/) | Do CNNs that learn their own features beat the engineered ones? | Spectrogram CNN **91.1 %** (92.7 % per recording) vs 85.3 % for the SVM; +5.7 points, 95 % CI −0.6 to +12.9, so promising but not yet significant. Its errors are almost all QPSK ↔ 16-QAM, which a magnitude spectrogram cannot separate. A raw-I/Q ResNet did **worse** (75.4 %), most likely because it never learned invariance to carrier offset. |
 | [EXP-008](experiments/EXP-008-feature-analysis/) | Which features carry the signal, and does received power make the classifier fragile? | Received power (`power_db`) buys **no accuracy** and costs robustness. On a confirmation corpus scored once, the SVM scores 88.7 % without it vs 88.4 % with it (not significant), but a ±20 dB receiver gain change drops the 14-feature model to **36–43 %** while the 13-feature model does not move. The 2.2-point gain seen on validation did not replicate. PCA does not help. |
 | [EXP-009](experiments/EXP-009-unsupervised-structure/) | Without labels, does the feature space organise by modulation or by something else? | For k-means, by **SNR first**: its clusters agree with SNR bin at ARI 0.31 and with modulation at 0.17 on validation (random: 0), and 0.25 vs 0.18 on the confirmation corpus. A Gaussian mixture's weaker lean reversed on that corpus, so the pattern depends on the method. Below 5 dB most windows of every modulation share two noise-dominated clusters; above it, clusters become modulation-specific. Interference barely shapes them. Clustering is not used as a classifier. |
+| [EXP-010](experiments/EXP-010-closing-the-gaps/) | Does EXP-007's spectrogram gain hold over five seeds, can cumulants fix QPSK / 16-QAM, and does offset invariance rescue raw I/Q? | On the confirmation corpus the spectrogram CNN is **6.5 points worse** than the SVM (CI −9.4 to −3.6), reversing EXP-007. Fusion with `c20`/`c40`/`c42` adds 5.5 points but does not fix QPSK / 16-QAM. A raw-I/Q ResNet trained with **frequency-shift augmentation reaches 94.6 %**, the best model in the lab. |
 
 These figures describe simulated data and make no claim about over-the-air performance. EXP-006,
 the sim-to-real gap, is planned for once the first receiver is validated.
@@ -175,6 +176,7 @@ uv run openrf experiments --only EXP-008             # freezes a decision on val
 make confirm                                         # generate the confirmation corpus
 uv run openrf experiments --only EXP-008 --confirm   # once only; already done for this repo
 uv run openrf experiments --only EXP-009             # clustering (~4 min); --confirm likewise once
+uv run openrf experiments --only EXP-010             # 5 seeds x 7 models (~2.5 h on Apple MPS); --confirm once
 ```
 
 Other commands:
@@ -205,6 +207,10 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
   the development step is re-run.
 - **9 clustering tests** check the ARI, NMI and purity scores on data with a known answer (two
   blobs, random clusters), that k is chosen without labels, and EXP-009's one-shot confirmation.
+- **10 EXP-010 tests** check that the carrier-offset estimator recovers QPSK offsets, including
+  ones that alias past Nyquist, that a checkpoint whose hash does not match is refused, that
+  learning-curve subsets are nested and early-stopping splits are grouped by recording, and the
+  one-shot confirmation from saved checkpoints.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
 - **CI** runs ruff, `mypy --strict`, pytest with coverage, and the web typecheck, lint, tests and
   build on every push.
@@ -229,7 +235,7 @@ Design notes, calculations and test plans: [docs/hardware](docs/hardware/00-over
 - **v0.1:** software vertical slice; simulated data; five experiments.
 - **v0.2 (in progress), "Evidence":** EXP-007 deep learning (done), a confirmation corpus
   (done), feature ablation and PCA (EXP-008, done), clustering (EXP-009, done), a fused CNN + cumulant model
-  (EXP-010), a tested data-quality contract, end-to-end CI and a dated hardware bill of
+  and offset-invariant CNNs (EXP-010, done), a tested data-quality contract, end-to-end CI and a dated hardware bill of
   materials. Full plan: [docs/roadmap.md](docs/roadmap.md).
 - **v0.3:** validate the SoapySDR adapter on a commercial SDR (H0); first `RECORDED` corpus;
   EXP-006 sim-to-real gap; recording review checklist.

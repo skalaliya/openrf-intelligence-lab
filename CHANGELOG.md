@@ -18,6 +18,16 @@ All notable changes are recorded here. The format follows
   bin, interference or cluster, and ARI against each labelling. New `ScatterChart` component.
 - `common.carried_confirmation` and `common.confirmation_guard`: the score-once rule shared by
   EXP-008 and EXP-009.
+- EXP-010: closing the EXP-007 gaps. Seven models over five development re-splits, with
+  comparisons fixed before the run and the 25 deep checkpoints hashed and scored once on the
+  confirmation corpus:
+  - the spectrogram CNN is 6.5 points worse than the SVM (CI −9.4 to −3.6), reversing EXP-007;
+  - fusion with `c20`/`c40`/`c42` adds 5.5 points but does not fix QPSK / 16-QAM;
+  - a raw-I/Q ResNet with frequency-shift augmentation reaches 94.6 %.
+- `openrf.ml.fusion` module, `make fusion`, `--device` for EXP-010 (Apple MPS), and 10 tests.
+- `deep.train` gains optional device, auxiliary-input and frequency-shift options; EXP-007
+  behaviour is unchanged.
+- EXP-010 on the lab's Research page: accuracy per model and the learning curve.
 
 ## [0.2.0-alpha.1] - 2026-12-18
 

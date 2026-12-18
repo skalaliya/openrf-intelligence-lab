@@ -133,7 +133,7 @@ export default function OverviewPage() {
               <tr><td>Signal, channel, ADC and link simulation</td><td><StatusPill status="SOFTWARE_TESTED" /></td></tr>
               <tr><td>DSP library (FFT/PSD/filters/estimators/demod)</td><td><StatusPill status="SOFTWARE_TESTED" /></td></tr>
               <tr><td>SigMF data pipeline → Parquet</td><td><StatusPill status="SOFTWARE_TESTED" /></td></tr>
-              <tr><td>ML experiments EXP-001…005 and EXP-007…009 (on simulated data)</td><td><StatusPill status="IMPLEMENTED" /></td></tr>
+              <tr><td>ML experiments EXP-001…005 and EXP-007…010 (on simulated data)</td><td><StatusPill status="IMPLEMENTED" /></td></tr>
               <tr><td>SoapySDR receive adapter</td><td><StatusPill status="UNVALIDATED" /></td></tr>
               <tr><td>Custom RF front-end / ADC board</td><td><StatusPill status="DESIGNED" /></td></tr>
               <tr><td>Field measurements with real antennas</td><td><StatusPill status="NOT_STARTED" /></td></tr>
