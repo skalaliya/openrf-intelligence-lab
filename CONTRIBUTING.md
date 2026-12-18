@@ -23,6 +23,12 @@ make check                        # lint, types and tests for both
 
 Without `make`, the equivalent commands are in the [Makefile](Makefile).
 
+Optionally, run the same ruff checks as `make lint` on every commit:
+
+```bash
+uvx pre-commit install            # hooks from .pre-commit-config.yaml, ruff pinned by uv.lock
+```
+
 ## Before you open a pull request
 
 - `uv run ruff check . && uv run ruff format --check .`

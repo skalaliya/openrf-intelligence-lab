@@ -28,6 +28,8 @@ All notable changes are recorded here. The format follows
 - `deep.train` gains optional device, auxiliary-input and frequency-shift options; EXP-007
   behaviour is unchanged.
 - EXP-010 on the lab's Research page: accuracy per model and the learning curve.
+- `.pre-commit-config.yaml`: optional git hooks that run the same `ruff check` and
+  `ruff format --check` as `make lint`, using the ruff version locked in `uv.lock`.
 
 ## [0.2.0-alpha.1] - 2026-12-18
 
