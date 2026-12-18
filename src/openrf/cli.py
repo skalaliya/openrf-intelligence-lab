@@ -3,6 +3,7 @@
 openrf corpus      --n 480            # simulate recordings into data/raw
 openrf pipeline                        # validate -> clean -> features -> Parquet
 openrf experiments [--only EXP-002]    # run research experiments
+openrf experiments --only EXP-007      # deep learning (needs `uv sync --group dl`)
 openrf simulate    --mod QPSK --snr 12 --out data/raw/demo
 openrf inspect     data/raw/rec_0001.sigmf-meta
 openrf link        --distance 2000 --mod QPSK
@@ -44,7 +45,14 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
     from openrf.ml import experiments as E
 
     data = Path(a.data)
-    if a.only == "EXP-005":
+    if a.only == "EXP-007":
+        try:
+            from openrf.ml import deep
+        except ImportError:
+            print("EXP-007 needs PyTorch: run `uv sync --group dl` first")
+            return 1
+        deep.exp007_deep_learning(data, cfg=deep.TrainConfig(epochs=a.epochs))
+    elif a.only == "EXP-005":
         E.exp005_link_validation()
     elif a.only:
         E.ALL[a.only](data)
@@ -180,7 +188,10 @@ def main(argv: list[str] | None = None) -> int:
     c.set_defaults(fn=_cmd_pipeline)
 
     c = sub.add_parser("experiments", help="run ML/validation experiments")
-    c.add_argument("--only", choices=["EXP-001", "EXP-002", "EXP-003", "EXP-004", "EXP-005"])
+    c.add_argument(
+        "--only", choices=["EXP-001", "EXP-002", "EXP-003", "EXP-004", "EXP-005", "EXP-007"]
+    )
+    c.add_argument("--epochs", type=int, default=20, help="EXP-007 training epochs")
     c.set_defaults(fn=_cmd_experiments)
 
     c = sub.add_parser("simulate", help="write one simulated SigMF recording")

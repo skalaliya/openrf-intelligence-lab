@@ -1,11 +1,11 @@
 # Common tasks. Run `make help` for the list.
-.PHONY: help install check lint typecheck test web-check data experiments serve dev parity clean
+.PHONY: help install check lint typecheck test web-check data experiments deep serve dev parity clean
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
-install:         ## install Python and web dependencies
-	uv sync
+install:         ## install Python (incl. CPU PyTorch) and web dependencies
+	uv sync --group dl
 	cd web && npm ci
 
 lint:            ## ruff lint + format check
@@ -29,6 +29,10 @@ data:            ## generate the simulated corpus and run the pipeline
 
 experiments:     ## run EXP-001..005 and export results to the web app
 	uv run openrf experiments
+	uv run openrf export-web
+
+deep:            ## run EXP-007 (CNNs on raw I/Q and spectrograms; ~30 min on a laptop CPU)
+	uv run openrf experiments --only EXP-007
 	uv run openrf export-web
 
 parity:          ## regenerate Python -> TypeScript parity fixtures
