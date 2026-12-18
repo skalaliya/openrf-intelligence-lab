@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 112 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 113 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -165,13 +165,14 @@ uv sync --group dl
 uv run openrf experiments --only EXP-007
 ```
 
-The feature analysis (about 5 minutes) is decided on validation and then scored once on a
-separate confirmation corpus:
+The feature analysis (about 5 minutes) is decided on validation and scored once on a separate
+confirmation corpus. That score is recorded in the report. Re-running the first command keeps
+it, and `--confirm` refuses to score the same corpus twice:
 
 ```bash
 uv run openrf experiments --only EXP-008             # freezes a decision on validation
 make confirm                                         # generate the confirmation corpus
-uv run openrf experiments --only EXP-008 --confirm   # score that decision once
+uv run openrf experiments --only EXP-008 --confirm   # once only; already done for this repo
 ```
 
 Other commands:
@@ -196,9 +197,10 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
 - **12 evaluation tests** check the recording-level and paired bootstraps, multi-seed summaries,
   that the confirmation corpus shares no samples with the main one and is never overwritten, and
   that every experiment appears in the test-use ledger.
-- **9 feature-analysis tests** check that a receiver gain change moves only `power_db` (by
+- **10 feature-analysis tests** check that a receiver gain change moves only `power_db` (by
   re-extracting scaled I/Q), that EXP-008's development splits never touch test recordings, that
-  its decision rules do what they say, and that the confirmation step runs once.
+  its decision rules do what they say, and that the confirmation corpus is scored once, even if
+  the development step is re-run.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
 - **CI** runs ruff, `mypy --strict`, pytest with coverage, and the web typecheck, lint, tests and
   build on every push.

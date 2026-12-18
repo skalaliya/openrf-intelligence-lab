@@ -5,7 +5,7 @@
 | **Status** | Complete. Robustness claim **confirmed**; the validation accuracy gain **did not replicate**. Hypothesis 2 supported |
 | **Data** | Simulated corpus, 480 SigMF recordings, provenance `SIMULATED`; confirmation corpus of 480 more |
 | **Code** | [`src/openrf/ml/analysis.py`](../../src/openrf/ml/analysis.py) → `exp008_feature_analysis`, `exp008_confirm` |
-| **Reproduce** | `uv run openrf experiments --only EXP-008`, then once: `make confirm && uv run openrf experiments --only EXP-008 --confirm` |
+| **Reproduce** | `uv run openrf experiments --only EXP-008` re-runs the development step and keeps the recorded confirmation score; it refuses if the frozen decision would change. The confirmation step (`--confirm`) has been run and refuses to run again. |
 
 ## Question
 

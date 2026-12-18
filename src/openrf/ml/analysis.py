@@ -306,10 +306,34 @@ def exp008_feature_analysis(
         },
         "decision": decision,
         "multi_seed": ms,
-        "confirmation": None,
+        "confirmation": _carried_confirmation(out / EXP_DIR_NAME / "results.json", decision),
     }
     write_results(out / EXP_DIR_NAME, results, render_markdown(results))
     return results
+
+
+def _carried_confirmation(path: Path, decision: dict[str, Any]) -> dict[str, Any] | None:
+    """Keep an earlier confirmation score when the development step is re-run.
+
+    Re-running development must not wipe the record that the confirmation
+    corpus was used, or ``--confirm`` would score it a second time. If the
+    frozen decision has changed since that score, refuse: the corpus has
+    already been seen.
+    """
+    if not path.exists():
+        return None
+    old: dict[str, Any] = json.loads(path.read_text())
+    conf: dict[str, Any] | None = old.get("confirmation")
+    if not conf:
+        return None
+    before = (old["decision"]["features"], old["decision"]["pca_k"])
+    if before != (decision["features"], decision["pca_k"]):
+        raise RuntimeError(
+            f"the confirmation corpus was scored on {conf['date']} for "
+            f"{old['decision']['config']!r}; this run would freeze {decision['config']!r}. "
+            "A changed decision cannot be confirmed on the same corpus"
+        )
+    return conf
 
 
 def exp008_confirm(data_dir: Path, out: Path = EXPERIMENTS_DIR) -> dict[str, Any]:

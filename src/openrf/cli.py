@@ -85,7 +85,11 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
                 print(f"error: {e}")
                 return 1
         else:
-            analysis.exp008_feature_analysis(data)
+            try:
+                analysis.exp008_feature_analysis(data)
+            except RuntimeError as e:
+                print(f"error: {e}")
+                return 1
     elif a.only == "EXP-007":
         try:
             from openrf.ml import deep

@@ -16,8 +16,8 @@ whole pipeline still runs.
 | EXP-007 deep learning (raw-I/Q ResNet 75.4 %, spectrogram CNN 91.1 %, SVM 85.3 %) | Merged in #3 | Phase 0: stale references, `dl` test marker, Research page |
 | Data validation (FAIL: bad metadata schema, missing or mis-sized data file, all-zero data; WARN: non-finite, clipping > 0.1 %, DC > −20 dBc, no provenance) | On `main`, `pipeline/validate.py` | No fault-injection tests, no written data contract; counts reach the manifest but failed recordings are not listed in one place |
 | Cleaning (non-finite → 0, DC removal, power normalisation, raw files untouched) | On `main`, `pipeline/features.py:clean` | Not documented as a contract |
-| PCA, k-means | One-off analysis, **not in the repo** | Needs a hypothesis, code, tests and a report |
-| "Drop `power_db` lifts the SVM to 88.6 %" | One-off analysis, **measured on the test split** | Cannot be adopted as is (see rule 3 below) |
+| PCA, k-means | One-off analysis, **not in the repo** | Needs a hypothesis, code, tests and a report. PCA: done in EXP-008 (phase 2); k-means: phase 3 |
+| "Drop `power_db` lifts the SVM to 88.6 %" | One-off analysis, **measured on the test split** | Re-run properly as EXP-008 (phase 2): no accuracy gain on the confirmation corpus, but `power_db` makes the model fragile to receiver gain |
 | Hardware cost in AUD | One-off estimate, **not in the repo** | Needs a dated bill of materials with sources |
 | End-to-end test (corpus → pipeline → experiments → web) | Not present | Unit tests only; nothing runs the full chain in CI |
 
@@ -198,7 +198,7 @@ the 2.4 GHz mismatch.
 - A model card for the selected classifier (data, intended use, receive-only boundary, known
   failure modes such as QPSK vs 16-QAM).
 - `CITATION.cff`, a `pre-commit` config mirroring `make lint`, and CodeQL for Python and
-  TypeScript.
+  TypeScript. (CodeQL is done: added to `main` alongside phase 1.)
 - Release v0.2.0 with a changelog entry per experiment, and new screenshots.
 
 ## Order of work

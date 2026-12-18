@@ -77,4 +77,6 @@ uv run openrf experiments     # run EXP-001…005, rewrite the results blocks
 uv sync --group dl && uv run openrf experiments --only EXP-007   # deep learning, ~30 min
 uv run openrf export-web      # copy results into the web app
 make confirm                  # once: held-out confirmation corpus into data/confirm
+uv run openrf experiments --only EXP-008             # feature analysis on validation, ~5 min
+uv run openrf experiments --only EXP-008 --confirm   # once: score the frozen decision on data/confirm
 ```

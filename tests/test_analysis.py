@@ -134,3 +134,24 @@ def test_exp008_end_to_end_on_a_tiny_corpus(
     assert lo <= c["frozen_minus_reference"]["delta"] <= hi
     with pytest.raises(RuntimeError, match="already scored"):
         analysis.exp008_confirm(tmp_path, out=out)
+
+    # Re-running development keeps the confirmation record, so --confirm still refuses.
+    again = analysis.exp008_feature_analysis(tmp_path, out=out, seeds=(0, 1))
+    assert again["confirmation"] == json.loads(json.dumps(c))
+    with pytest.raises(RuntimeError, match="already scored"):
+        analysis.exp008_confirm(tmp_path, out=out)
+
+
+def test_a_changed_decision_cannot_reuse_the_confirmation_corpus(tmp_path: Path) -> None:
+    path = tmp_path / "results.json"
+    old = {
+        "decision": {"features": ["c20"], "pca_k": None, "config": "1 features"},
+        "confirmation": {"date": "2026-12-18"},
+    }
+    path.write_text(json.dumps(old))
+    assert analysis._carried_confirmation(path, old["decision"]) == old["confirmation"]
+    changed = {**old["decision"], "pca_k": 3, "config": "1 features → PCA 3"}
+    with pytest.raises(RuntimeError, match="cannot be confirmed"):
+        analysis._carried_confirmation(path, changed)
+    path.write_text(json.dumps({**old, "confirmation": None}))
+    assert analysis._carried_confirmation(path, changed) is None
