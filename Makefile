@@ -27,7 +27,7 @@ data:            ## generate the simulated corpus and run the pipeline
 	uv run openrf corpus
 	uv run openrf pipeline
 
-experiments:     ## run EXP-001..005 and export results to the web app
+experiments:     ## run EXP-001..005 (fast) and export results to the web app; see `make deep` for EXP-007
 	uv run openrf experiments
 	uv run openrf export-web
 

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
+pytestmark = pytest.mark.dl
 
 from openrf.ml import deep  # noqa: E402
 from openrf.pipeline import features  # noqa: E402

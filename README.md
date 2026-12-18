@@ -79,7 +79,7 @@ Eight pages, each tied to code in this repository.
 | ![Signal path](docs/screenshots/overview.png) | ![Drone link](docs/screenshots/link.png) |
 | **Signal path.** Wave → antenna → filter/LNA → mixer → ADC → I/Q → DSP → features → ML, showing what is real in this release. | **Drone ↔ controller link.** A 10-step walkthrough of a generic bidirectional link: stick input → frame → modulation → path loss → demodulation → CRC, with a live link budget. |
 | ![ADC lab](docs/screenshots/adc.png) | ![Research](docs/screenshots/research.png) |
-| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Five experiments with hypotheses, baselines, grouped splits and confidence intervals. |
+| **ADC & I/Q lab.** Aliasing, quantisation noise and SQNR, why SDRs sample complex I/Q, and what each storage format costs. | **Experiment register.** Six experiments with hypotheses, baselines, grouped splits and confidence intervals. |
 
 The remaining pages cover a **spectrum analyser** with impairments and blind estimates compared to
 ground truth, a **monitoring station** (RX-only architecture and the hardware abstraction layer),
@@ -95,7 +95,7 @@ flowchart LR
     S3["SoapySDR · RX only"]
   end
   HAL --> DSP["openrf.dsp<br/>spectrum · PSD · estimators · demod"]
-  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…005"]
+  S1 --> SIGMF["SigMF recordings<br/>data/raw"] --> PIPE["openrf.pipeline<br/>validate · clean · features"] --> PQ["Parquet<br/>data/processed"] --> ML["openrf.ml<br/>EXP-001…007"]
   DSP --> API["FastAPI<br/>REST + WebSocket"] --> UI["React lab"]
   ML --> UI
   TS["TypeScript engine<br/>(parity-tested port)"] -.-> UI
@@ -203,12 +203,15 @@ Design notes, calculations and test plans: [docs/hardware](docs/hardware/00-over
 
 ## Roadmap
 
-- **v0.1 (this release):** software vertical slice; simulated data; five experiments.
-- **v0.2:** validate the SoapySDR adapter on a commercial SDR (H0); first `RECORDED` corpus;
+- **v0.1:** software vertical slice; simulated data; five experiments.
+- **v0.2 (in progress), "Evidence":** EXP-007 deep learning (done), a confirmation corpus,
+  feature ablation and PCA (EXP-008), clustering (EXP-009), a fused CNN + cumulant model
+  (EXP-010), a tested data-quality contract, end-to-end CI and a dated hardware bill of
+  materials. Full plan: [docs/roadmap.md](docs/roadmap.md).
+- **v0.3:** validate the SoapySDR adapter on a commercial SDR (H0); first `RECORDED` corpus;
   EXP-006 sim-to-real gap; recording review checklist.
-- **v0.3:** timing recovery and Costas loop; a fused CNN + cumulant model (the spectrogram CNN
-  vs feature-model comparison is done in EXP-007).
-- **v0.4:** H1 and H2 boards fabricated and measured.
+- **v0.4:** timing recovery and Costas loop; open-set detection of unknown emitters.
+- **v0.5:** H1 and H2 boards fabricated and measured.
 - **v1.0:** H3/H4 receiver and a field monitoring station.
 
 ## Responsible use

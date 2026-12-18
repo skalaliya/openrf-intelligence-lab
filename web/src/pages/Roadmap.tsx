@@ -11,9 +11,10 @@ const HW = [
 
 const RELEASES = [
   { v: "v0.1", title: "Software vertical slice", status: "IMPLEMENTED", items: ["Simulation core validated against theory", "DSP library + estimators", "SigMF pipeline → Parquet", "EXP-001…005 with grouped splits", "FastAPI + WebSocket + React lab", "Browser engine with parity tests"] },
-  { v: "v0.2", title: "First real captures", status: "PLANNED", items: ["Bench-validate SoapySDR adapter (H0)", "RECORDED-provenance SigMF corpus", "Sim-to-real gap experiment (EXP-006)", "Recording review / privacy checklist"] },
-  { v: "v0.3", title: "Advanced DSP + ML", status: "PLANNED", items: ["Timing recovery (Gardner) + Costas loop", "Spectrogram CNN vs feature models", "I/Q-native 1-D CNN with leakage-safe splits", "SNR trend forecasting on recorded data"] },
-  { v: "v0.4", title: "Custom RF hardware", status: "PLANNED", items: ["H1 boards fabricated + measured", "H2 LNA board fabricated, S-parameters measured", "Noise-figure measurement method documented"] },
+  { v: "v0.2", title: "Evidence", status: "IN_PROGRESS", items: ["EXP-007 deep learning vs engineered features (done)", "Confirmation corpus + test-use ledger", "EXP-008 feature ablation, PCA, gain-shift shortcut test", "EXP-009 unsupervised structure (k-means / GMM)", "EXP-010 CNN + cumulant fusion, five seeds", "Data-quality contract + fault-injection tests", "End-to-end CI: corpus → pipeline → experiments → browser", "Dated hardware bill of materials (AUD)"] },
+  { v: "v0.3", title: "First real captures", status: "PLANNED", items: ["Bench-validate SoapySDR adapter (H0)", "RECORDED-provenance SigMF corpus", "Sim-to-real gap experiment (EXP-006)", "Recording review / privacy checklist"] },
+  { v: "v0.4", title: "Advanced DSP", status: "PLANNED", items: ["Timing recovery (Gardner) + Costas loop", "Open-set detection of unknown emitters", "SNR trend forecasting on recorded data"] },
+  { v: "v0.5", title: "Custom RF hardware", status: "PLANNED", items: ["H1 boards fabricated + measured", "H2 LNA board fabricated, S-parameters measured", "Noise-figure measurement method documented"] },
   { v: "v1.0", title: "Monitoring station", status: "PLANNED", items: ["H3/H4 receiver", "Field deployment (H5)", "Published datasets with licences and provenance"] },
 ];
 

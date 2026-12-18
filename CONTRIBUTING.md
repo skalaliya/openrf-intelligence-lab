@@ -27,7 +27,7 @@ Without `make`, the equivalent commands are in the [Makefile](Makefile).
 
 - `uv run ruff check . && uv run ruff format --check .`
 - `uv run mypy src`
-- `uv run pytest`
+- `uv run pytest` (add `-m "not dl"` to skip the PyTorch tests if you have not run `uv sync --group dl`)
 - `cd web && npm run typecheck && npm run lint && npm test && npm run build`
 - If you changed physics shared by Python and the browser engine, regenerate the parity fixtures
   (`uv run python scripts/gen_parity_fixtures.py`) and make sure the Vitest parity suite passes.
