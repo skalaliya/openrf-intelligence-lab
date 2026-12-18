@@ -28,10 +28,10 @@ your browser, no install.
 | | |
 |---|---|
 | **Scope** | Full receive chain, from wave physics to ML, plus an eight-page interactive lab |
-| **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
+| **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
-| **Experiments** | Five studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including a negative result |
-| **Quality** | 85 physics and DSP tests against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
+| **Quality** | 91 tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -39,6 +39,9 @@ your browser, no install.
 - **RF and signal processing.** Modulation, channel and ADC models; calibrated spectra, Welch PSD,
   filters, blind frequency, bandwidth and SNR estimators, carrier recovery and demodulators, each
   verified against textbook results (SQNR = 6.02N + 1.76 dB, free-space path loss, BER curves).
+- **Deep learning.** A raw-I/Q ResNet and a spectrogram CNN in PyTorch, compared with the
+  engineered-feature models on the same test windows with a paired bootstrap, and explained
+  through their confusion matrices rather than reported as a single score.
 - **Rigorous ML evaluation.** Hypotheses stated before each run, trivial and expert baselines,
   splits by recording, selection on validation, test set used once, bootstrap intervals over the
   right unit. EXP-002 measures exactly how much a careless split inflates results.
@@ -60,7 +63,7 @@ marked explicitly so that design is never confused with a result.
 | Signal, channel, ADC and link simulation | **Software, tested** against closed-form theory |
 | DSP library (FFT, PSD, filters, estimators, demodulators) | **Software, tested** |
 | SigMF data pipeline → validated Parquet feature store | **Software, tested** |
-| ML experiments EXP-001 to EXP-005 | **Implemented**, on simulated data |
+| ML experiments EXP-001 to EXP-005 and EXP-007 (deep learning) | **Implemented**, on simulated data |
 | Interactive lab (Python engine + in-browser engine) | **Implemented**, parity-tested |
 | SoapySDR receive adapter | Code exists, **unvalidated** (not yet run on hardware) |
 | Custom LNA front end, I/Q down-converter + ADC | **Designed** on paper; not built |
@@ -122,6 +125,7 @@ with the model selected on validation and the test set used once. Each report li
 | [EXP-003](experiments/EXP-003-snr-estimation/) | Does learned regression beat classical blind SNR estimators? | MAE **0.67 dB** (gradient boosting) vs 3.65 dB (PSD split) and 7.77 dB (M2M4, no better than the mean). |
 | [EXP-004](experiments/EXP-004-interference-detection/) | Can an unsupervised model flag interference better than a heuristic? | **No.** Isolation forest ROC-AUC 0.70 vs 0.72 for a spectral-peak count. Reported as a negative result. |
 | [EXP-005](experiments/EXP-005-link-validation/) | Does the simulator reproduce communication theory? | BER within 1.8–8.3 % of theory for BPSK, QPSK, 16-QAM and FSK; frame error rate follows the predicted cliff (0.46 simulated vs 0.48 predicted at 23 km). |
+| [EXP-007](experiments/EXP-007-deep-learning/) | Do CNNs that learn their own features beat the engineered ones? | Spectrogram CNN **91.1 %** (92.7 % per recording) vs 85.3 % for the SVM; +5.7 points, 95 % CI −0.6 to +12.9, so promising but not yet significant. Its errors are almost all QPSK ↔ 16-QAM, which a magnitude spectrogram cannot separate. A raw-I/Q ResNet did **worse** (75.4 %), most likely because it never learned invariance to carrier offset. |
 
 These figures describe simulated data and make no claim about over-the-air performance. EXP-006,
 the sim-to-real gap, is planned for once the first receiver is validated.
@@ -152,6 +156,13 @@ uv run openrf experiments   # run EXP-001…005 and regenerate the report result
 uv run openrf export-web    # copy results into the web app
 ```
 
+The deep-learning experiment needs PyTorch (CPU wheels) and takes about 30 minutes on a laptop:
+
+```bash
+uv sync --group dl
+uv run openrf experiments --only EXP-007
+```
+
 Other commands:
 
 ```bash
@@ -169,6 +180,8 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
   rejection from I/Q imbalance, free-space path loss, BER curves with a binomial tolerance,
   calibrated tone levels, SNR estimators, CRC check values, frame and SigMF round trips,
   validation rules and the API.
+- **6 model tests** check that the network inputs line up window for window with the feature
+  pipeline, that phase augmentation preserves power, and that the CNN learns a toy problem.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
 - **CI** runs ruff, `mypy --strict`, pytest with coverage, and the web typecheck, lint, tests and
   build on every push.
@@ -193,7 +206,8 @@ Design notes, calculations and test plans: [docs/hardware](docs/hardware/00-over
 - **v0.1 (this release):** software vertical slice; simulated data; five experiments.
 - **v0.2:** validate the SoapySDR adapter on a commercial SDR (H0); first `RECORDED` corpus;
   EXP-006 sim-to-real gap; recording review checklist.
-- **v0.3:** timing recovery and Costas loop; spectrogram CNN vs feature models.
+- **v0.3:** timing recovery and Costas loop; a fused CNN + cumulant model (the spectrogram CNN
+  vs feature-model comparison is done in EXP-007).
 - **v0.4:** H1 and H2 boards fabricated and measured.
 - **v1.0:** H3/H4 receiver and a field monitoring station.
 
@@ -214,7 +228,7 @@ src/openrf/
   io/         SigMF reader/writer
   hal/        SampleSource interface: simulated, file, SoapySDR (RX only)
   pipeline/   corpus, validation, features
-  ml/         experiments
+  ml/         experiments (scikit-learn) and deep.py (PyTorch CNNs)
   api/        FastAPI app
 web/          React lab + TypeScript engine
 experiments/  register, reports, results

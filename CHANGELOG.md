@@ -5,6 +5,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- EXP-007: deep learning for modulation classification. A 1-D ResNet on raw I/Q and a 2-D CNN on
+  log-magnitude spectrograms (PyTorch, CPU), trained on the EXP-001 split and compared with the
+  feature SVM using a paired recording-level bootstrap. Spectrogram CNN 91.1 % vs SVM 85.3 %;
+  raw-I/Q ResNet 75.4 %.
+- `openrf.ml.deep` module, `openrf experiments --only EXP-007`, `make deep`, and model tests.
+- Optional `dl` dependency group with CPU-only PyTorch wheels; CI installs it.
+
 ## [0.1.1] - 2026-12-18
 
 ### Changed

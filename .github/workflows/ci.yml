@@ -22,7 +22,7 @@ jobs:
         with:
           enable-cache: true
       - name: Install
-        run: uv sync --locked
+        run: uv sync --locked --group dl
       - name: Ruff
         run: |
           uv run ruff check .
