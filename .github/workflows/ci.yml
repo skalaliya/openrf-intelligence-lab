@@ -30,7 +30,9 @@ jobs:
       - name: Mypy (strict)
         run: uv run mypy src
       - name: Pytest
-        run: uv run pytest --cov=openrf --cov-report=term-missing
+        # Coverage floor: set from this job's own run when it was added (83.99 % of lines,
+        # Linux, with the PyTorch group). Raise it when coverage rises; never lower it.
+        run: uv run pytest --cov=openrf --cov-report=term-missing --cov-fail-under=83
 
   web:
     name: Web · types, lint, tests, build

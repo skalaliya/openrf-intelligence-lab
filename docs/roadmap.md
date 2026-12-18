@@ -209,7 +209,8 @@ the chain (`tests/test_e2e.py`); an exporter that drops EXP-005 fails the schema
 error on the Research page and a missing summary on the Pipeline page fail the Playwright
 tests on both targets. Building the tests found three real problems, now fixed: a bare `NaN`
 in `results.json`, run-to-run drift in random-forest predictions, and `vite preview` proxying to
-whatever was running on port 8000.
+whatever was running on port 8000. The CI coverage floor is 83 %, set from the Linux run that
+added it (83.99 %).
 
 ### Phase 7 · Hardware bill of materials (depends on: nothing)
 
