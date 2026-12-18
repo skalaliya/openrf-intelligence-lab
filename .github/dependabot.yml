@@ -9,3 +9,26 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: ci
+
+  # Python deps (pyproject.toml + uv.lock). Minor/patch bumps arrive as one
+  # grouped PR; major bumps get their own PR so breaking changes stay visible.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
+
+  # Web app deps (web/package.json + package-lock.json), same grouping policy.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      web-minor-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
