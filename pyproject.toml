@@ -1,6 +1,6 @@
 [project]
 name = "openrf"
-version = "0.1.1"
+version = "0.2.0a1"
 description = "OpenRF Intelligence Lab: RF simulation, DSP, SigMF data engineering and ML research platform."
 readme = "README.md"
 license = { text = "Apache-2.0" }

@@ -16,6 +16,6 @@ Package layout (each sub-package has a single responsibility):
 
 from openrf.provenance import Provenance
 
-__version__ = "0.1.1"
+__version__ = "0.2.0a1"
 
 __all__ = ["Provenance", "__version__"]

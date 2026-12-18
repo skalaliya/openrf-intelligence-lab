@@ -5,6 +5,12 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0-alpha.1] - 2026-12-18
+
+Pre-release of the v0.2 "Evidence" milestone, covering roadmap phases 0–2. EXP-009, EXP-010, the
+data-quality contract, end-to-end CI and the hardware bill of materials are still to come before
+v0.2.0. Python package version: `0.2.0a1`.
+
 ### Added
 
 - EXP-007: deep learning for modulation classification. A 1-D ResNet on raw I/Q and a 2-D CNN on
@@ -90,6 +96,7 @@ First public release: the software vertical slice. All data is simulated.
   dataset survey, safety and regulatory notes.
 - CI for Python and web, and GitHub Pages deployment of the static lab.
 
-[Unreleased]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.2.0-alpha.1...HEAD
+[0.2.0-alpha.1]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.1.1...v0.2.0-alpha.1
 [0.1.1]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/skalaliya/openrf-intelligence-lab/releases/tag/v0.1.0
