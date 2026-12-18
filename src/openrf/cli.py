@@ -80,6 +80,9 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
     if a.confirm and a.only not in ("EXP-008", "EXP-009", "EXP-010"):
         print("--confirm is only for EXP-008, EXP-009 and EXP-010")
         return 2
+    if a.diagnostics and (a.only != "EXP-010" or a.confirm):
+        print("--diagnostics is only for EXP-010, without --confirm")
+        return 2
     if a.fast and (a.only or a.confirm):
         print("--fast runs EXP-001 to EXP-005 together; it takes no --only or --confirm")
         return 2
@@ -93,7 +96,9 @@ def _cmd_experiments(a: argparse.Namespace) -> int:
             print("EXP-010 needs PyTorch: run `uv sync --group dl` first")
             return 1
         try:
-            if a.confirm:
+            if a.diagnostics:
+                fusion.exp010_diagnostics(data, out, device=a.device)
+            elif a.confirm:
                 fusion.exp010_confirm(data, out, device=a.device)
             else:
                 cfg = deep.TrainConfig(epochs=a.epochs, device=a.device)
@@ -303,6 +308,12 @@ def main(argv: list[str] | None = None) -> int:
         "--confirm",
         action="store_true",
         help="EXP-008/009/010 only: score the frozen decision once on the confirmation corpus",
+    )
+    c.add_argument(
+        "--diagnostics",
+        action="store_true",
+        help="EXP-010 only: confusion matrices and accuracy by SNR on validation, "
+        "from the saved checkpoints (no training, no confirmation data)",
     )
     c.add_argument("--epochs", type=int, default=20, help="EXP-007/010 training epochs")
     c.add_argument(

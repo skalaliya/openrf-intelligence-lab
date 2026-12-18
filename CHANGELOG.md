@@ -5,6 +5,25 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
+The v0.2 "Evidence" milestone, roadmap phases 0–8. Python package version `0.2.0`. Every result
+is on simulated data.
+
+**Experiments in this release**
+
+- **EXP-007**, deep learning vs engineered features: spectrogram CNN 91.1 % vs SVM 85.3 % on the
+  main test split, not significant; raw-I/Q ResNet 75.4 %. (Released in 0.2.0-alpha.1; both
+  readings were re-tested in EXP-010 and reversed.)
+- **EXP-008**, feature analysis: `power_db` buys no accuracy and costs robustness under a receiver
+  gain change; it is dropped, and PCA does not help. Confirmed once on a new corpus.
+- **EXP-009**, unsupervised structure: k-means clusters follow SNR more than modulation, on
+  validation and on the confirmation corpus; a Gaussian mixture's weaker lean reverses there.
+- **EXP-010**, closing the EXP-007 gaps: over five seeds and on the confirmation corpus, the
+  spectrogram CNN is 6.5 points below the SVM; fusion does not fix QPSK / 16-QAM; a raw-I/Q
+  ResNet with frequency-shift augmentation reaches 94.6 %, the best model in the lab, with a
+  model card.
+
 ### Added
 
 - EXP-009: unsupervised structure. k-means and a Gaussian mixture, with k chosen without labels
@@ -46,7 +65,6 @@ All notable changes are recorded here. The format follows
   2.4 GHz front end. The 2.4 GHz receiver is the receive-only RigExpert Fobos SDR.
 - `.pre-commit-config.yaml`: optional git hooks that run the same `ruff check` and
   `ruff format --check` as `make lint`, using the ruff version locked in `uv.lock`.
-
 - End-to-end tests (`tests/test_e2e.py`, marker `e2e`): corpus → pipeline → `experiments
   --fast` → `export-web` through the real CLI in a temporary directory, with checksum, schema and
   run-twice determinism checks. Nothing in the repository is written.
@@ -56,6 +74,19 @@ All notable changes are recorded here. The format follows
   serving a fresh chain's output, and a CI job that runs them.
 - `openrf experiments --out/--fast`, `openrf export-web --experiments/--out`, and the
   `OPENRF_DATA` / `OPENRF_EXPERIMENTS` environment variables for the API.
+- `openrf experiments --only EXP-010 --diagnostics`: confusion matrices and accuracy by SNR on
+  validation, from the frozen checkpoints. It refuses to write unless every recorded per-seed
+  accuracy is reproduced (all were, exactly), adds one key to `results.json` and reads neither
+  the confirmation corpus nor the main test split.
+- Research page: EXP-010 confusion matrices (13-feature SVM, frequency-shift ResNet) and
+  accuracy by SNR for all seven models; EXP-009's clusters cross-tabulated against SNR bin and
+  modulation. The schema requires the new fields and Playwright checks that each heatmap renders.
+- `docs/model-card.md` for the frequency-shift-augmented raw-I/Q ResNet: data, intended use,
+  receive-only boundary and known failure modes. `tests/test_model_card.py` recomputes every
+  figure from EXP-010's results.
+- `CITATION.cff`.
+- `web/scripts/screenshots.mjs` (`npm run screenshots`) regenerates `docs/screenshots`; the
+  Research, Pipeline and Roadmap screenshots are new.
 
 ### Fixed
 
@@ -172,7 +203,8 @@ First public release: the software vertical slice. All data is simulated.
   dataset survey, safety and regulatory notes.
 - CI for Python and web, and GitHub Pages deployment of the static lab.
 
-[Unreleased]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.2.0-alpha.1...HEAD
+[Unreleased]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.2.0-alpha.1...v0.2.0
 [0.2.0-alpha.1]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.1.1...v0.2.0-alpha.1
 [0.1.1]: https://github.com/skalaliya/openrf-intelligence-lab/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/skalaliya/openrf-intelligence-lab/releases/tag/v0.1.0

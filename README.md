@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Six studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 224 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 229 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 
 ### What this project demonstrates
@@ -132,6 +132,10 @@ with the model selected on validation and the test set used once. Each report li
 | [EXP-008](experiments/EXP-008-feature-analysis/) | Which features carry the signal, and does received power make the classifier fragile? | Received power (`power_db`) buys **no accuracy** and costs robustness. On a confirmation corpus scored once, the SVM scores 88.7 % without it vs 88.4 % with it (not significant), but a ±20 dB receiver gain change drops the 14-feature model to **36–43 %** while the 13-feature model does not move. The 2.2-point gain seen on validation did not replicate. PCA does not help. |
 | [EXP-009](experiments/EXP-009-unsupervised-structure/) | Without labels, does the feature space organise by modulation or by something else? | For k-means, by **SNR first**: its clusters agree with SNR bin at ARI 0.31 and with modulation at 0.17 on validation (random: 0), and 0.25 vs 0.18 on the confirmation corpus. A Gaussian mixture's weaker lean reversed on that corpus, so the pattern depends on the method. Below 5 dB most windows of every modulation share two noise-dominated clusters; above it, clusters become modulation-specific. Interference barely shapes them. Clustering is not used as a classifier. |
 | [EXP-010](experiments/EXP-010-closing-the-gaps/) | Does EXP-007's spectrogram gain hold over five seeds, can cumulants fix QPSK / 16-QAM, and does offset invariance rescue raw I/Q? | On the confirmation corpus the spectrogram CNN is **6.5 points worse** than the SVM (CI −9.4 to −3.6), reversing EXP-007. Fusion with `c20`/`c40`/`c42` adds 5.5 points but does not fix QPSK / 16-QAM. A raw-I/Q ResNet trained with **frequency-shift augmentation reaches 94.6 %**, the best model in the lab. |
+
+The best model, the frequency-shift-augmented raw-I/Q ResNet, has a [model card](docs/model-card.md):
+its data, intended use, receive-only boundary and known failure modes, each figure tested against
+the committed results.
 
 These figures describe simulated data and make no claim about over-the-air performance. EXP-006,
 the sim-to-real gap, is planned for once the first receiver is validated.
@@ -253,10 +257,11 @@ nothing bought yet) and checks that each instrument reaches the band of the stag
 ## Roadmap
 
 - **v0.1:** software vertical slice; simulated data; five experiments.
-- **v0.2 (in progress), "Evidence":** EXP-007 deep learning (done), a confirmation corpus
+- **v0.2.0, "Evidence":** EXP-007 deep learning (done), a confirmation corpus
   (done), feature ablation and PCA (EXP-008, done), clustering (EXP-009, done), a fused CNN + cumulant model
   and offset-invariant CNNs (EXP-010, done), a tested data-quality contract, end-to-end CI and a dated hardware bill of
-  materials (done). Full plan: [docs/roadmap.md](docs/roadmap.md).
+  materials, a [model card](docs/model-card.md) and `CITATION.cff` (all done). Full plan:
+  [docs/roadmap.md](docs/roadmap.md).
 - **v0.3:** validate the SoapySDR adapter on a commercial SDR (H0); first `RECORDED` corpus;
   EXP-006 sim-to-real gap; recording review checklist.
 - **v0.4:** timing recovery and Costas loop; open-set detection of unknown emitters.

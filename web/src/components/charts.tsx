@@ -230,9 +230,11 @@ export interface Series {
   dots?: boolean;
 }
 
-export function LineChart({ series, xLabel, yLabel, logY, logX, height = 260, yMin, yMax, xFmt, yFmt, children }: {
+export function LineChart({ series, xLabel, yLabel, logY, logX, height = 260, yMin, yMax, xFmt, yFmt, legend = "inside", children }: {
   series: Series[]; xLabel: string; yLabel: string; logY?: boolean; logX?: boolean; height?: number;
-  yMin?: number; yMax?: number; xFmt?: (v: number) => string; yFmt?: (v: number) => string; children?: ReactNode;
+  yMin?: number; yMax?: number; xFmt?: (v: number) => string; yFmt?: (v: number) => string;
+  /** "below" puts the legend under the plot in two columns, for charts with many series. */
+  legend?: "inside" | "below"; children?: ReactNode;
 }) {
   const W = 560;
   const H = height;
@@ -256,7 +258,7 @@ export function LineChart({ series, xLabel, yLabel, logY, logX, height = 260, yM
     ? Array.from({ length: Math.floor(x1) - Math.ceil(x0) + 1 }, (_, k) => Math.pow(10, Math.ceil(x0) + k))
     : Array.from({ length: 6 }, (_, k) => x0 + (k / 5) * (x1 - x0));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`${yLabel} vs ${xLabel}`}>
+    <svg viewBox={`0 0 ${W} ${legend === "below" ? H + 8 + Math.ceil(series.length / 2) * 15 : H}`} className="chart" role="img" aria-label={`${yLabel} vs ${xLabel}`}>
       {yt.map((v) => (
         <g key={`y${v}`}>
           <line x1={p.l} x2={W - p.r} y1={Y(v)} y2={Y(v)} className="grid" />
@@ -279,9 +281,11 @@ export function LineChart({ series, xLabel, yLabel, logY, logX, height = 260, yM
         );
       })}
       {children}
-      <g transform={`translate(${p.l + 8}, ${p.t + 6})`}>
+      <g transform={legend === "below" ? `translate(${p.l}, ${H + 6})` : `translate(${p.l + 8}, ${p.t + 6})`}>
         {series.map((s, k) => (
-          <g key={s.name} transform={`translate(0, ${k * 15})`}>
+          <g key={s.name} transform={legend === "below"
+            ? `translate(${(k % 2) * ((W - p.l - p.r) / 2)}, ${Math.floor(k / 2) * 15})`
+            : `translate(0, ${k * 15})`}>
             <line x1={0} x2={16} y1={5} y2={5} stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? "4 3" : undefined} />
             <text x={22} y={9} className="leg">{s.name}</text>
           </g>
@@ -312,20 +316,28 @@ export function BarChart({ data, max = 1, fmt = (v: number) => v.toFixed(3), hig
   );
 }
 
-export function Heatmap({ labels, matrix }: { labels: string[]; matrix: number[][] }) {
+/**
+ * Row-normalised count matrix. Square (a confusion matrix) unless `cols` is given:
+ * then rows and columns are different labellings (a cross-tabulation) and every cell
+ * shares one colour scale, since there is no diagonal to reward.
+ */
+export function Heatmap({ labels, matrix, cols, label }: { labels: string[]; matrix: number[][]; cols?: string[]; label?: string }) {
   const rowSums = matrix.map((r) => r.reduce((a, b) => a + b, 0) || 1);
+  const colLabels = cols ?? labels;
   return (
-    <div className="heat" style={{ gridTemplateColumns: `70px repeat(${labels.length}, 1fr)` }}>
+    <div className="heat" role="table" aria-label={label} style={{ gridTemplateColumns: `70px repeat(${colLabels.length}, 1fr)` }}>
       <span />
-      {labels.map((l) => <span key={`c${l}`} className="heat-h">{l}</span>)}
+      {colLabels.map((l) => <span key={`c${l}`} className="heat-h">{l}</span>)}
       {matrix.map((row, i) => (
         <Fragment key={`row${i}`}>
           <span className="heat-h r">{labels[i]}</span>
           {row.map((v, j) => {
             const f = v / rowSums[i];
+            const bg = cols ? `rgba(34,211,238,${0.06 + 0.85 * f})`
+              : i === j ? `rgba(52,211,153,${0.12 + 0.8 * f})` : `rgba(248,113,113,${f * 1.6})`;
+            const what = cols ? `${labels[i]} · ${colLabels[j]}` : `true ${labels[i]} → pred ${colLabels[j]}`;
             return (
-              <span key={`${i}-${j}`} className="heat-c" title={`true ${labels[i]} → pred ${labels[j]}: ${v} (${(f * 100).toFixed(1)}%)`}
-                style={{ background: i === j ? `rgba(52,211,153,${0.12 + 0.8 * f})` : `rgba(248,113,113,${f * 1.6})` }}>
+              <span key={`${i}-${j}`} className="heat-c" title={`${what}: ${v} (${(f * 100).toFixed(1)}%)`} style={{ background: bg }}>
                 {(f * 100).toFixed(0)}
               </span>
             );

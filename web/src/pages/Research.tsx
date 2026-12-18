@@ -20,6 +20,8 @@ function Card({ id, title, q, h, children }: { id: string; title: string; q: str
   );
 }
 
+const ARM_COLORS = ["#f472b6", "#fb923c", "#a78bfa", "#22d3ee", "#64748b", "#fbbf24", "#34d399"];
+
 export default function ResearchPage({ engine }: { engine: EngineKind }) {
   const [b, setB] = useState<Bundle | null>(null);
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
             <div className="grid g2" style={{ marginTop: 10 }}>
               <div>
                 <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>Confusion, {short(e7.selected_deep_model)} (row-normalised %, test)</h4>
-                <Heatmap labels={e7.labels} matrix={e7.metrics[e7.selected_deep_model].confusion_matrix} />
+                <Heatmap label="EXP-007 confusion" labels={e7.labels} matrix={e7.metrics[e7.selected_deep_model].confusion_matrix} />
               </div>
               <LineChart height={220} xLabel="SNR bin centre (dB)" yLabel="accuracy" yMin={0} yMax={1}
                 series={Object.entries(e7.metrics).map(([k, v]: [string, any], i) => ({
@@ -180,6 +182,19 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
                   })))} />
               </div>
             </div>
+            {e9.crosstab_kmeans_seed0 && (
+              <div className="grid g2" style={{ marginTop: 10 }}>
+                {(["snr_bin", "modulation"] as const).map((t) => (
+                  <div key={t}>
+                    <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>
+                      What each k-means cluster holds: {t === "snr_bin" ? "SNR bin" : "modulation"} (row %, validation, seed 0)
+                    </h4>
+                    <Heatmap label={`EXP-009 clusters by ${t}`} labels={e9.crosstab_kmeans_seed0[t].clusters.map((c: number) => `cluster ${c}`)}
+                      cols={e9.crosstab_kmeans_seed0[t].labels} matrix={e9.crosstab_kmeans_seed0[t].counts} />
+                  </div>
+                ))}
+              </div>
+            )}
             <p className="callout" style={{ marginTop: 12 }}>
               The clusters are real (far above random) but they are not modulation classes. Below 5 dB most windows, whatever their modulation,
               share one of two noise-dominated clusters; above it, clusters turn modulation-specific (pure OOK, pure FSK, QPSK). Interference
@@ -227,6 +242,24 @@ export default function ResearchPage({ engine }: { engine: EngineKind }) {
                   ]} />
               </div>
             </div>
+            {e10.validation_diagnostics && (
+              <>
+                <div className="grid g2" style={{ marginTop: 10 }}>
+                  {(["svm_13", "iq_resnet_shift"] as const).map((a) => (
+                    <div key={a}>
+                      <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 8px" }}>Confusion, {e10.arms[a]} (row %, validation, five re-splits pooled)</h4>
+                      <Heatmap label={`EXP-010 confusion ${a}`} labels={e10.labels} matrix={e10.validation_diagnostics.confusion_matrix[a]} />
+                    </div>
+                  ))}
+                </div>
+                <h4 style={{ fontSize: 12, color: "var(--muted)", margin: "12px 0 8px" }}>Accuracy by SNR (validation, five re-splits pooled)</h4>
+                <LineChart height={240} legend="below" xLabel="SNR bin centre (dB)" yLabel="accuracy" yMin={0.6} yMax={1}
+                  series={Object.keys(e10.arms).map((a, i) => ({
+                    name: e10.arms[a], color: ARM_COLORS[i % ARM_COLORS.length], dots: true, dashed: a.startsWith("svm"),
+                    points: e10.validation_diagnostics.accuracy_by_snr[a].map((r: any) => [(r.lo + r.hi) / 2, r.accuracy]),
+                  }))} />
+              </>
+            )}
             <p className="callout" style={{ marginTop: 12 }}>
               Over five seeds and a corpus never seen before, EXP-007's spectrogram gain reverses: the CNN is 6.5 points below the SVM, with an
               interval clear of zero, and its checkpoints swing from 75 % to 87 %. Joining the cumulants adds 5.5 points but leaves QPSK and
