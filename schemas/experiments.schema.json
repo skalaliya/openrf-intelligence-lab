@@ -267,7 +267,8 @@
         "decision",
         "scores",
         "figure",
-        "confirmation"
+        "confirmation",
+        "crosstab_kmeans_seed0"
       ],
       "properties": {
         "id": {
@@ -287,6 +288,79 @@
         },
         "confirmation": {
           "type": "object"
+        },
+        "crosstab_kmeans_seed0": {
+          "type": "object",
+          "required": [
+            "snr_bin",
+            "modulation"
+          ],
+          "properties": {
+            "snr_bin": {
+              "type": "object",
+              "required": [
+                "clusters",
+                "labels",
+                "counts"
+              ],
+              "properties": {
+                "clusters": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "counts": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "modulation": {
+              "type": "object",
+              "required": [
+                "clusters",
+                "labels",
+                "counts"
+              ],
+              "properties": {
+                "clusters": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "counts": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -300,7 +374,9 @@
         "delta_val",
         "learning_curve",
         "verdict_val",
-        "confirmation"
+        "confirmation",
+        "labels",
+        "validation_diagnostics"
       ],
       "properties": {
         "id": {
@@ -329,6 +405,74 @@
         },
         "confirmation": {
           "type": "object"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2
+        },
+        "validation_diagnostics": {
+          "type": "object",
+          "required": [
+            "windows",
+            "confusion_matrix",
+            "accuracy_by_snr"
+          ],
+          "properties": {
+            "windows": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "confusion_matrix": {
+              "type": "object",
+              "required": [
+                "svm_13",
+                "iq_resnet_shift"
+              ],
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "accuracy_by_snr": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "lo",
+                    "hi",
+                    "accuracy",
+                    "windows"
+                  ],
+                  "properties": {
+                    "lo": {
+                      "type": "number"
+                    },
+                    "hi": {
+                      "type": "number"
+                    },
+                    "accuracy": {
+                      "type": "number"
+                    },
+                    "windows": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

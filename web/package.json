@@ -10,7 +10,8 @@
     "typecheck": "tsc -b --noEmit && tsc -p tsconfig.e2e.json --noEmit",
     "lint": "eslint src e2e playwright.config.ts",
     "test": "vitest run",
-    "e2e": "bash e2e/run.sh"
+    "e2e": "bash e2e/run.sh",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
