@@ -1,0 +1,222 @@
+{
+  "n": 480,
+  "PASS": 450,
+  "WARN": 30,
+  "FAIL": 0,
+  "policy": {
+    "FAIL": "excluded from every dataset",
+    "WARN": "kept, flagged"
+  },
+  "recordings": [
+    {
+      "recording_id": "rec_0006",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.4 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0042",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-18.9 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0075",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.1 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0093",
+      "status": "WARN",
+      "issues": [
+        "clipping on 3.74% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0104",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.6 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0145",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.1 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0151",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.88% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0162",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-18.6 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0174",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-18.7 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0198",
+      "status": "WARN",
+      "issues": [
+        "clipping on 1.07% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0201",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.15% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0220",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.62% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0224",
+      "status": "WARN",
+      "issues": [
+        "clipping on 1.28% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0227",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.0 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0230",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.17% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0235",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.33% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0242",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.3 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0259",
+      "status": "WARN",
+      "issues": [
+        "clipping on 1.10% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0280",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.13% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0306",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.0 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0336",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.9 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0346",
+      "status": "WARN",
+      "issues": [
+        "clipping on 2.85% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0374",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-20.0 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0381",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-19.9 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0414",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.58% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0416",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.52% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0423",
+      "status": "WARN",
+      "issues": [
+        "strong DC component (-16.9 dBc)"
+      ]
+    },
+    {
+      "recording_id": "rec_0454",
+      "status": "WARN",
+      "issues": [
+        "clipping on 1.63% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0460",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.13% of samples (ADC over-range)"
+      ]
+    },
+    {
+      "recording_id": "rec_0465",
+      "status": "WARN",
+      "issues": [
+        "clipping on 0.58% of samples (ADC over-range)"
+      ]
+    }
+  ]
+}

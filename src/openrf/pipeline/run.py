@@ -4,7 +4,7 @@ Directory contract (the "medallion" layout, kept deliberately boring):
 
     data/raw/        immutable SigMF recordings (.sigmf-data + .sigmf-meta)
     data/interim/    validation reports, cleaning lineage (JSON per recording)
-    data/processed/  analytical tables (Parquet) + manifest.json
+    data/processed/  analytical tables (Parquet) + manifest.json + quarantine.json
 
 Raw data is never modified; everything downstream can be deleted and rebuilt
 with ``openrf pipeline``. The manifest records counts, durations, SHA-256 of
@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from openrf import __version__
@@ -44,6 +45,7 @@ def run_pipeline(data_dir: Path, window: int = 4096, hop: int = 2048) -> dict[st
     feature_rows: list[dict[str, Any]] = []
     checksums: dict[str, str] = {}
     timings: dict[str, float] = {"validate": 0.0, "features": 0.0}
+    dropped: dict[str, int] = {}
 
     for meta_path in metas:
         t0 = time.perf_counter()
@@ -75,6 +77,16 @@ def run_pipeline(data_dir: Path, window: int = 4096, hop: int = 2048) -> dict[st
         _, lineage = features.clean(iq)
         (interim / f"{rep.recording_id}.cleaning.json").write_text(json.dumps(lineage, indent=2))
         rows = features.extract(iq, rec.sample_rate, window, hop)
+        # Windows that cannot be measured (dead air, or a feature that is not finite)
+        # are dropped, never imputed, and counted in the manifest.
+        rows = [r for r in rows if all(np.isfinite(r[c]) for c in features.FEATURE_COLUMNS)]
+        n_drop = features.n_windows(iq.size, window, hop) - len(rows)
+        if n_drop:
+            dropped[rep.recording_id] = n_drop
+            log.warning(
+                "windows_dropped",
+                extra=kv(stage="features", recording=rep.recording_id, n=n_drop),
+            )
         timings["features"] += time.perf_counter() - t0
         label_cols = {
             "recording_id": rep.recording_id,
@@ -118,6 +130,7 @@ def run_pipeline(data_dir: Path, window: int = 4096, hop: int = 2048) -> dict[st
         "validation": validate.summarize(reports),
         "n_recordings": len(recs_df),
         "n_windows": len(feats_df),
+        "dropped_windows": dropped,
         "feature_columns": list(features.FEATURE_COLUMNS),
         "label_columns": ["modulation", "snr_db", "interference"],
         "provenance": sorted(set(recs_df["provenance"])) if len(recs_df) else [],
@@ -129,6 +142,7 @@ def run_pipeline(data_dir: Path, window: int = 4096, hop: int = 2048) -> dict[st
         "sha256": checksums,
     }
     (processed / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (processed / "quarantine.json").write_text(json.dumps(validate.quarantine(reports), indent=2))
     log.info(
         "pipeline_done",
         extra=kv(

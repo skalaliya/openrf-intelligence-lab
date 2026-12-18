@@ -1,5 +1,5 @@
 {
-  "openrf_version": "0.1.0",
+  "openrf_version": "0.2.0a1",
   "window": 4096,
   "hop": 2048,
   "overlap": 0.5,
@@ -11,6 +11,7 @@
   },
   "n_recordings": 480,
   "n_windows": 14880,
+  "dropped_windows": {},
   "feature_columns": [
     "power_db",
     "papr_db",
@@ -47,8 +48,8 @@
   "raw_bytes": 251658240,
   "parquet_bytes": 1904443,
   "timings_s": {
-    "validate": 5.544,
-    "features": 30.581
+    "validate": 3.401,
+    "features": 16.955
   },
-  "total_s": 39.443
+  "total_s": 23.056
 }

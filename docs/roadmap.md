@@ -179,6 +179,14 @@ Report: [EXP-010](../experiments/EXP-010-closing-the-gaps/).
 **Done when:** every validation branch in `validate.py` is covered by a test (coverage report
 shows it) and the data contract document matches the code.
 
+**Done** in the phase 5 pull request. `validate.py` and `clean()` are at 100 % line and branch
+coverage, and a test fails if `docs/data-quality.md` omits a threshold or an issue text. Writing
+the faults found real gaps, now fixed: a file cut on a sample boundary passed validation, metadata
+that was JSON but not an object crashed it, all-zero recordings got a spurious DC warning, and
+`clean()` turned a constant signal's rounding error into a unit-power signal, and recordings kept
+with a warning could put NaN or meaningless values into the feature table. On the real corpus the
+features are byte-identical before and after.
+
 ### Phase 6 · End-to-end testing (depends on: phase 0; extend as phases land)
 
 Three layers, all in CI.

@@ -127,6 +127,16 @@ def dataset() -> dict[str, Any]:
     return manifest
 
 
+@app.get("/api/quarantine")
+def quarantine() -> dict[str, Any]:
+    """Every recording validation did not PASS: FAIL (excluded) and WARN (kept, flagged)."""
+    q = DATA / "processed" / "quarantine.json"
+    if not q.exists():
+        raise HTTPException(404, "no quarantine report; run `openrf pipeline`")
+    report: dict[str, Any] = json.loads(q.read_text())
+    return report
+
+
 @app.websocket("/ws/stream")
 async def stream(ws: WebSocket) -> None:
     """Protocol: client sends ``{"source": "sim"|"file:<id>", "params": {...}, "fps": 15}``

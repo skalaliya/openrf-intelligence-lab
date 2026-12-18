@@ -45,13 +45,14 @@ def test_provenance_fails_closed() -> None:
 
 
 def test_validation_flags_corrupt_files(tmp_path: Path) -> None:
-    iq = np.ones(100, dtype=np.complex128) * 0.1
+    rng = np.random.default_rng(0)
+    iq = (rng.standard_normal(100) + 1j * rng.standard_normal(100)) * 0.1
     rec = sigmf.write(tmp_path / "ok", iq, 1e6)
     assert validate.validate_recording(rec.path_meta).status is not validate.Status.FAIL
     with rec.path_data.open("ab") as f:
         f.write(b"\x00\x01\x02")  # truncated sample
     assert validate.validate_recording(rec.path_meta).status is validate.Status.FAIL
-    clip = sigmf.write(tmp_path / "clip", np.ones(100, dtype=np.complex128), 1e6)
+    clip = sigmf.write(tmp_path / "clip", np.where(np.arange(100) % 2, 1.0, -1.0) + 0j, 1e6)
     r = validate.validate_recording(clip.path_meta)
     assert r.status is validate.Status.WARN and any("clipping" in i for i in r.issues)
 

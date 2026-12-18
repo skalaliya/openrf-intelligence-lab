@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BarChart } from "../components/charts";
 import { Panel, ProvenanceBadge, Stat, StatusPill } from "../components/ui";
 import { loadJson, type EngineKind } from "../lib/backend";
+import { issueCounts, type Quarantine } from "../lib/quarantine";
 
 interface Manifest {
   n_recordings: number; n_windows: number; window: number; hop: number; overlap: number;
@@ -15,11 +16,11 @@ const STAGES = [
   ["Digital samples", "complex128 in RAM", "x[n] = I[n] + jQ[n], ADC-quantised"],
   ["Raw storage", "data/raw/*.sigmf-*", "cf32_le + JSON metadata incl. provenance & full scenario"],
   ["Ingest", "pipeline.run", "Discover recordings; SHA-256 every data file"],
-  ["Validate", "pipeline.validate (Pydantic)", "Schema, file size, non-finite, clipping, DC → PASS/WARN/FAIL"],
-  ["Clean", "pipeline.features.clean", "Replace non-finite, remove DC, normalise; lineage logged"],
+  ["Validate", "pipeline.validate (Pydantic)", "Schema, size, checksum, non-finite, clipping, DC → PASS/WARN/FAIL; quarantine.json"],
+  ["Clean", "pipeline.features.clean", "Replace non-finite, remove DC, normalise (degenerate → zeros); lineage logged"],
   ["Signal processing", "openrf.dsp", "Welch PSD, power-law spectra, moments, estimators"],
   ["Feature extraction", "4096-sample windows, 50% overlap", "14 physically interpretable features"],
-  ["Analytical datasets", "data/processed/*.parquet", "features, recordings, manifest.json"],
+  ["Analytical datasets", "data/processed/*.parquet", "features, recordings, manifest.json, quarantine.json"],
   ["Visualisation", "this web lab", "manifest + experiment results"],
   ["ML consumption", "openrf.ml", "grouped splits by recording_id"],
 ];
@@ -51,8 +52,10 @@ openrf pipeline & ; top -pid $! # (Linux: top -p $!)  ·  tail -f data/pipeline.
 export default function PipelinePage({ engine }: { engine: EngineKind }) {
   const [m, setM] = useState<Manifest | null>(null);
   const [rows, setRows] = useState<string[][]>([]);
+  const [q, setQ] = useState<Quarantine | null>(null);
   useEffect(() => {
     loadJson<Manifest>("manifest.json", "/api/dataset", engine).then(setM);
+    loadJson<Quarantine>("quarantine.json", "/api/quarantine", engine).then(setQ);
     fetch(`${import.meta.env.BASE_URL}data/features_sample.csv`).then((r) => (r.ok ? r.text() : "")).then((t) => {
       setRows(t.trim().split("\n").slice(0, 9).map((l) => l.split(",")));
     }).catch(() => undefined);
@@ -96,21 +99,46 @@ export default function PipelinePage({ engine }: { engine: EngineKind }) {
           <Panel title="Class balance (recordings)" subtitle="Drawn uniformly; small imbalances are sampling noise">
             {m ? <BarChart data={Object.entries(m.class_counts).sort().map(([k, v]) => ({ label: k, value: v }))} max={Math.max(...Object.values(m.class_counts))} fmt={(v) => v.toFixed(0)} /> : <div className="empty">Run <code>openrf corpus && openrf pipeline && openrf export-web</code></div>}
           </Panel>
-          <Panel title="Validation rules" subtitle="Validation reports; it never edits data">
+          <Panel title="Validation rules" subtitle="Validation reports; it never edits data. Full contract: docs/data-quality.md">
             <table className="t">
               <tbody>
-                <tr><td>Metadata schema (Pydantic): datatype, sample rate, version</td><td><StatusPill status="FAIL" /></td></tr>
-                <tr><td>Data file size not a multiple of the sample size</td><td><StatusPill status="FAIL" /></td></tr>
+                <tr><td>Metadata unreadable, not JSON, or schema invalid (datatype, sample rate, version, provenance)</td><td><StatusPill status="FAIL" /></td></tr>
+                <tr><td>Data file missing, empty, or not a whole number of samples</td><td><StatusPill status="FAIL" /></td></tr>
+                <tr><td>Data does not match its <code>core:sha512</code>, or annotations run past the end (truncated)</td><td><StatusPill status="FAIL" /></td></tr>
+                <tr><td>No finite samples, or all zeros</td><td><StatusPill status="FAIL" /></td></tr>
                 <tr><td>Non-finite samples</td><td><StatusPill status="WARN" /></td></tr>
                 <tr><td>Clipping on &gt; 0.1% of samples (ADC over-range)</td><td><StatusPill status="WARN" /></td></tr>
                 <tr><td>DC component stronger than −20 dBc</td><td><StatusPill status="WARN" /></td></tr>
                 <tr><td>Missing provenance label (treated as SIMULATED)</td><td><StatusPill status="WARN" /></td></tr>
               </tbody>
             </table>
-            {m && <p className="sub" style={{ color: "var(--muted)" }}>In the current corpus, {m.validation.WARN} recordings were flagged WARN. The validator found the receiver DC offset that the simulator injected, as it should.</p>}
+            <p className="sub" style={{ color: "var(--muted)" }}>FAIL recordings are excluded from every dataset. WARN recordings are kept and flagged in <code>recordings.parquet</code>. Both are listed below.</p>
           </Panel>
         </div>
       </div>
+
+      <Panel title="Quarantine report" subtitle="quarantine.json: every recording validation did not PASS, worst first" className="">
+        {q ? (
+          <>
+            <p className="sub" style={{ color: "var(--muted)" }}>
+              {q.WARN} WARN and {q.FAIL} FAIL out of {q.n} recordings.
+              {issueCounts(q).length > 0 && <> By issue: {issueCounts(q).map((c) => `${c.kind} (${c.count})`).join(", ")}. These are receiver faults the simulator injects on purpose, and the validator should find them.</>}
+            </p>
+            {q.recordings.length > 0 ? (
+              <div style={{ maxHeight: 280, overflowY: "auto" }}>
+                <table className="t">
+                  <thead><tr><th>Recording</th><th>Status</th><th>Issues</th></tr></thead>
+                  <tbody>
+                    {q.recordings.map((r) => (
+                      <tr key={r.recording_id}><td className="mono">{r.recording_id}</td><td><StatusPill status={r.status} /></td><td style={{ color: "var(--muted)" }}>{r.issues.join("; ")}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <div className="empty">Every recording passed validation.</div>}
+          </>
+        ) : <div className="empty">Run <code>openrf pipeline && openrf export-web</code> to produce quarantine.json</div>}
+      </Panel>
 
       {rows.length > 1 && (
         <Panel title="features.parquet: first rows" subtitle="One row per window; labels from SigMF metadata, never from file names" className="" >
