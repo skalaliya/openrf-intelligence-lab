@@ -13,6 +13,7 @@ openrf inspect     data/raw/rec_0001.sigmf-meta
 openrf link        --distance 2000 --mod QPSK
 openrf export-web                      # copy results for the static web build
 openrf serve       --port 8000         # API + WebSocket stream
+openrf bom                             # check docs/hardware/bom.csv and regenerate its totals
 """
 
 from __future__ import annotations
@@ -234,6 +235,16 @@ def _cmd_serve(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_bom(a: argparse.Namespace) -> int:
+    from openrf.hardware import bom
+
+    rows = bom.load()
+    changed = bom.update_doc(rows=rows)
+    t = bom.totals(rows)
+    print(json.dumps({"rows": len(rows), "totals_aud": t, "doc_updated": changed}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="openrf", description="OpenRF Intelligence Lab")
     p.add_argument("--data", default=str(DATA), help="data directory (default: ./data)")
@@ -323,6 +334,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--port", type=int, default=8000)
     c.add_argument("--reload", action="store_true")
     c.set_defaults(fn=_cmd_serve)
+
+    c = sub.add_parser("bom", help="check the hardware BOM and regenerate its totals block")
+    c.set_defaults(fn=_cmd_bom)
 
     a = p.parse_args(argv)
     return int(a.fn(a))

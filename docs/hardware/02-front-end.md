@@ -6,7 +6,9 @@ datasheets, stock and the fab's stack-up.
 
 ## Purpose
 
-A small board that plugs in front of the H0 SDR to lower the system noise figure and reject strong
+A small board that plugs in front of a receive-only SDR that tunes 2.4 GHz (the RigExpert Fobos SDR
+on the [bill of materials](05-bill-of-materials.md); the H0 RTL-SDR stops at about 1.7 GHz) to
+lower the system noise figure and reject strong
 out-of-band signals (cellular, broadcast) that would otherwise overload the SDR.
 
 ## Block diagram
@@ -56,10 +58,12 @@ noise figure on paper.
 
 ## Test plan (once built)
 
-1. S11 and S21 with a calibrated NanoVNA (SOL + through). Expect about 16 dB gain in band and
+1. S11 and S21 with a calibrated VNA that reaches 2.5 GHz (the LiteVNA 64, to 6.3 GHz; a
+   NanoVNA-H/H4 stops at about 1.5 GHz), SOL + through. Expect about 16 dB gain in band and
    strong rejection outside 2400–2483.5 MHz.
 2. Noise figure by the Y-factor method with a calibrated noise source, or by the gain method if
    none is available. Report the method with the number.
-3. P1dB with a signal generator and the SDR as the power detector, after a level calibration.
+3. P1dB with a signal generator and a power detector that reaches 2.4 GHz (the tinySA Ultra+, or
+   the Fobos SDR after a level calibration).
 
 Results will be added here with the raw data, or the status stays `DESIGNED`.

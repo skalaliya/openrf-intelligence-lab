@@ -220,6 +220,15 @@ fails CI.
 **Done when:** the BOM totals are generated from the CSV, and the coverage test would have caught
 the 2.4 GHz mismatch.
 
+**Done** in the phase 7 pull request. `bom.csv` has 23 rows priced from supplier pages on
+2026-12-19, with USD and GBP converted at the RBA rate of 2026-12-18. The generated totals are about
+AUD 1,440 for the starter kit, 2,470 for the H0–H3 receiver and 3,980 for everything, with the
+noise source and PCB fabrication left unpriced rather than guessed. The 2.4 GHz receiver is the
+RigExpert Fobos SDR, not the ADALM-Pluto suggested above, because the Pluto can transmit and ADR
+0004 keeps every stage receive-only. Checking coverage found one more gap than expected: no
+instrument with a verified range can supply H3's 2.4 GHz test tone, because the synthesiser's
+range could not be read from the manufacturer. It is declared in `KNOWN_GAPS` rather than assumed.
+
 ### Phase 8 · Presentation and release (depends on: the phases it reports)
 
 - Research page: EXP-007 to EXP-010 with confusion matrices and the SNR curves.
