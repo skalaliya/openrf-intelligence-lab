@@ -4,7 +4,6 @@
 [![Pages](https://github.com/skalaliya/openrf-intelligence-lab/actions/workflows/pages.yml/badge.svg)](https://skalaliya.github.io/openrf-intelligence-lab/)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-React%2019-3178C6)
-![Tests](https://img.shields.io/badge/tests-91%20passing-brightgreen)
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)
 ![Receive only](https://img.shields.io/badge/transmit-none-lightgrey)
 
