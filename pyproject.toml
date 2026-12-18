@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "OpenRF Intelligence Lab: RF simulation, DSP, SigMF data engineering and ML research platform."
 readme = "README.md"
 license = { text = "Apache-2.0" }
-authors = [{ name = "skalaliya" }]
+authors = [{ name = "Sam Kalaliya", email = "skalaliya@gmail.com" }]
 requires-python = ">=3.12,<3.14"
 keywords = ["rf", "sdr", "dsp", "sigmf", "wireless", "signal-processing", "machine-learning"]
 classifiers = [
