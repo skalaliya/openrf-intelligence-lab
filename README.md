@@ -133,6 +133,10 @@ with the model selected on validation and the test set used once. Each report li
 | [EXP-009](experiments/EXP-009-unsupervised-structure/) | Without labels, does the feature space organise by modulation or by something else? | For k-means, by **SNR first**: its clusters agree with SNR bin at ARI 0.31 and with modulation at 0.17 on validation (random: 0), and 0.25 vs 0.18 on the confirmation corpus. A Gaussian mixture's weaker lean reversed on that corpus, so the pattern depends on the method. Below 5 dB most windows of every modulation share two noise-dominated clusters; above it, clusters become modulation-specific. Interference barely shapes them. Clustering is not used as a classifier. |
 | [EXP-010](experiments/EXP-010-closing-the-gaps/) | Does EXP-007's spectrogram gain hold over five seeds, can cumulants fix QPSK / 16-QAM, and does offset invariance rescue raw I/Q? | On the confirmation corpus the spectrogram CNN is **6.5 points worse** than the SVM (CI −9.4 to −3.6), reversing EXP-007. Fusion with `c20`/`c40`/`c42` adds 5.5 points but does not fix QPSK / 16-QAM. A raw-I/Q ResNet trained with **frequency-shift augmentation reaches 94.6 %**, the best model in the lab. |
 
+The best model, the frequency-shift-augmented raw-I/Q ResNet, has a [model card](docs/model-card.md):
+its data, intended use, receive-only boundary and known failure modes, each figure tested against
+the committed results.
+
 These figures describe simulated data and make no claim about over-the-air performance. EXP-006,
 the sim-to-real gap, is planned for once the first receiver is validated.
 
