@@ -1,13 +1,18 @@
 // Lightweight plotting: canvas for real-time views, SVG for static research charts.
-import { Fragment, useEffect, useImperativeHandle, useRef, forwardRef, type ReactNode } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, forwardRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { formatHz } from "../engine/math";
+import { useFontsReady, useOverflow, useSize, useWidth } from "../lib/hooks";
+import { logTicks, niceRange, niceTicks, tickDigits } from "../lib/ticks";
+import { alpha, chart, groupStyle, inferno, rgb, tokens, wash } from "../theme/palette";
 
-const GRID = "rgba(148,163,184,0.12)";
-const AXIS = "rgba(148,163,184,0.55)";
-const FONT = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+const GRID = chart.grid;
+const AXIS = chart.axis;
+const FONT = '11px "Inter Variable", system-ui, sans-serif';
 
 function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, deps: unknown[]) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const width = useWidth(ref, 0);
+  const fonts = useFontsReady();
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
@@ -24,7 +29,7 @@ function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) =
     ctx.clearRect(0, 0, w, h);
     draw(ctx, w, h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, width, fonts]);
   return ref;
 }
 
@@ -76,15 +81,15 @@ export function SpectrumCanvas({ db, fStart, fStop, center = 0, minDb = -120, ma
       ctx.fillText(m.label, xx + 4, PAD.t + 12);
     }
     if (hold?.length) {
-      ctx.strokeStyle = "rgba(251,191,36,0.55)";
+      ctx.strokeStyle = alpha(chart.hold, 0.7);
       ctx.beginPath();
       hold.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
       ctx.stroke();
     }
     if (!db.length) return;
     const g = ctx.createLinearGradient(0, PAD.t, 0, h - PAD.b);
-    g.addColorStop(0, "rgba(34,211,238,0.35)");
-    g.addColorStop(1, "rgba(34,211,238,0.0)");
+    g.addColorStop(0, alpha(chart.trace, 0.28));
+    g.addColorStop(1, alpha(chart.trace, 0));
     ctx.beginPath();
     db.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
     ctx.lineTo(x(db.length - 1), h - PAD.b);
@@ -92,25 +97,23 @@ export function SpectrumCanvas({ db, fStart, fStop, center = 0, minDb = -120, ma
     ctx.closePath();
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.strokeStyle = "#22d3ee";
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = chart.trace;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     db.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
     ctx.stroke();
     ctx.fillStyle = AXIS;
     ctx.fillText("dBFS", 6, h - 7);
   }, [db, fStart, fStop, minDb, maxDb, hold, markers]);
-  return <canvas ref={ref} className="cv" />;
+  return <canvas ref={ref} className="cv" role="img" aria-label="Live spectrum, power in dBFS against frequency" />;
 }
 
-// Perceptually uniform "inferno" colormap (matplotlib stops), linearly interpolated to 256 entries.
-const INFERNO = ["#000004", "#1b0c41", "#4a0c6b", "#781c6d", "#a52c60", "#cf4446", "#ed6925", "#fb9b06", "#f7d13d", "#fcffa4"];
-const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+// The inferno stops, linearly interpolated to 256 entries.
 const COLORMAP: [number, number, number][] = Array.from({ length: 256 }, (_, i) => {
-  const t = (i / 255) * (INFERNO.length - 1);
-  const k = Math.min(Math.floor(t), INFERNO.length - 2);
-  const a = hex(INFERNO[k]);
-  const b = hex(INFERNO[k + 1]);
+  const t = (i / 255) * (inferno.length - 1);
+  const k = Math.min(Math.floor(t), inferno.length - 2);
+  const a = rgb(inferno[k]);
+  const b = rgb(inferno[k + 1]);
   const f = t - k;
   return [0, 1, 2].map((j) => Math.round(a[j] + (b[j] - a[j]) * f)) as [number, number, number];
 });
@@ -150,7 +153,7 @@ export const Waterfall = forwardRef<WaterfallHandle, { minDb?: number; maxDb?: n
       c?.getContext("2d")?.clearRect(0, 0, c.width, c.height);
     },
   }), [minDb, maxDb]);
-  return <canvas ref={cv} className="cv wf" />;
+  return <canvas ref={cv} className="cv wf" role="img" aria-label="Waterfall: spectrum history, newest on top" />;
 });
 
 export function TimeCanvas({ i, q, dt }: { i: number[]; q: number[]; dt: number }) {
@@ -169,22 +172,24 @@ export function TimeCanvas({ i, q, dt }: { i: number[]; q: number[]; dt: number 
     ctx.stroke();
     const line = (arr: number[], c: string) => {
       ctx.strokeStyle = c;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       arr.forEach((v, k) => (k ? ctx.lineTo(x(k), y(v)) : ctx.moveTo(x(k), y(v))));
       ctx.stroke();
     };
-    line(i, "#22d3ee");
-    line(q, "#f472b6");
+    line(i, chart.i);
+    line(q, chart.q);
     ctx.fillStyle = AXIS;
     ctx.fillText(`±${m.toFixed(3)} FS`, 4, PAD.t + 10);
     ctx.fillText(`${((i.length * dt) * 1e6).toFixed(0)} µs`, w - 60, h - 7);
-    ctx.fillStyle = "#22d3ee";
-    ctx.fillText("I", PAD.l + 6, h - 7);
-    ctx.fillStyle = "#f472b6";
-    ctx.fillText("Q", PAD.l + 20, h - 7);
+    for (const [k, [name, c]] of ([["I", chart.i], ["Q", chart.q]] as const).entries()) {
+      ctx.fillStyle = c;
+      ctx.fillRect(PAD.l + 6 + k * 34, h - 12, 12, 2.5);
+      ctx.fillStyle = tokens.textMuted;
+      ctx.fillText(name, PAD.l + 22 + k * 34, h - 7);
+    }
   }, [i, q, dt]);
-  return <canvas ref={ref} className="cv" />;
+  return <canvas ref={ref} className="cv" role="img" aria-label="I and Q amplitude against time" />;
 }
 
 export function ConstellationCanvas({ pts, ideal = [], range = 2 }: { pts: [number, number][]; ideal?: [number, number][]; range?: number }) {
@@ -204,9 +209,10 @@ export function ConstellationCanvas({ pts, ideal = [], range = 2 }: { pts: [numb
     ctx.beginPath();
     ctx.arc(X(0), Y(0), (s / 2) * 0.95 / range, 0, 2 * Math.PI);
     ctx.stroke();
-    ctx.fillStyle = "rgba(167,139,250,0.55)";
+    ctx.fillStyle = alpha(tokens.brand, 0.6);
     for (const [a, b] of pts) ctx.fillRect(X(a) - 1.2, Y(b) - 1.2, 2.4, 2.4);
-    ctx.strokeStyle = "#fbbf24";
+    ctx.strokeStyle = chart.ideal;
+    ctx.lineWidth = 1.5;
     for (const [a, b] of ideal) {
       ctx.beginPath();
       ctx.arc(X(a), Y(b), 4, 0, 2 * Math.PI);
@@ -217,96 +223,190 @@ export function ConstellationCanvas({ pts, ideal = [], range = 2 }: { pts: [numb
     ctx.fillText("I", X(range) - 10, Y(0) - 4);
     ctx.fillText("Q", X(0) + 4, Y(range) + 10);
   }, [pts, ideal, range]);
-  return <canvas ref={ref} className="cv square" />;
+  return <canvas ref={ref} className="cv square" role="img" aria-label="Constellation: received symbols on the I/Q plane, ideal points ringed" />;
 }
 
 // ------------------------------------------------------------------ SVG charts
+// Drawn at the container's real width, so labels keep their size at every breakpoint.
 
+type Marker = "circle" | "square" | "diamond";
 export interface Series {
   name: string;
   color: string;
   points: [number, number][];
   dashed?: boolean;
   dots?: boolean;
+  marker?: Marker;
+}
+/** Unconnected points, listed in the legend like a series. */
+export interface Cloud { name: string; color: string; xs: number[]; ys: number[] }
+/** A labelled line across the plot at one x or one y, or between two points. */
+export type Reference = { label: string } & ({ x: number } | { y: number } | { from: [number, number]; to: [number, number] });
+
+function Mark({ x, y, r, shape = "circle", color }: { x: number; y: number; r: number; shape?: Marker; color: string }) {
+  const ring = { fill: color, stroke: chart.surface, strokeWidth: 1.5 };
+  if (shape === "circle") return <circle cx={x} cy={y} r={r} {...ring} />;
+  const s = r * 1.8;
+  return <rect x={x - s / 2} y={y - s / 2} width={s} height={s} transform={shape === "diamond" ? `rotate(45 ${x} ${y})` : undefined} {...ring} />;
 }
 
-export function LineChart({ series, xLabel, yLabel, logY, logX, height = 260, yMin, yMax, xFmt, yFmt, legend = "inside", children }: {
-  series: Series[]; xLabel: string; yLabel: string; logY?: boolean; logX?: boolean; height?: number;
-  yMin?: number; yMax?: number; xFmt?: (v: number) => string; yFmt?: (v: number) => string;
-  /** "below" puts the legend under the plot in two columns, for charts with many series. */
-  legend?: "inside" | "below"; children?: ReactNode;
-}) {
-  const W = 560;
-  const H = height;
-  const p = { l: 56, r: 14, t: 12, b: 38 };
-  const all = series.flatMap((s) => s.points).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y) && (!logY || y > 0));
-  if (!all.length) return <div className="empty">no data</div>;
-  const tx = (v: number) => (logX ? Math.log10(v) : v);
-  const ty = (v: number) => (logY ? Math.log10(Math.max(v, 1e-12)) : v);
-  const xs = all.map(([x]) => tx(x));
-  const ys = all.map(([, y]) => ty(y));
-  const x0 = Math.min(...xs);
-  const x1 = Math.max(...xs);
-  const y0 = yMin !== undefined ? ty(yMin) : Math.min(...ys);
-  const y1 = yMax !== undefined ? ty(yMax) : Math.max(...ys);
-  const X = (v: number) => p.l + ((tx(v) - x0) / (x1 - x0 || 1)) * (W - p.l - p.r);
-  const Y = (v: number) => p.t + (1 - (Math.min(Math.max(ty(v), y0), y1) - y0) / (y1 - y0 || 1)) * (H - p.t - p.b);
-  const yt = logY
-    ? Array.from({ length: Math.floor(y1) - Math.ceil(y0) + 1 }, (_, k) => Math.pow(10, Math.ceil(y0) + k))
-    : Array.from({ length: 6 }, (_, k) => y0 + (k / 5) * (y1 - y0));
-  const xt = logX
-    ? Array.from({ length: Math.floor(x1) - Math.ceil(x0) + 1 }, (_, k) => Math.pow(10, Math.ceil(x0) + k))
-    : Array.from({ length: 6 }, (_, k) => x0 + (k / 5) * (x1 - x0));
+function Key({ color, dashed, dots, marker, line = true }: { color: string; dashed?: boolean; dots?: boolean; marker?: Marker; line?: boolean }) {
   return (
-    <svg viewBox={`0 0 ${W} ${legend === "below" ? H + 8 + Math.ceil(series.length / 2) * 15 : H}`} className="chart" role="img" aria-label={`${yLabel} vs ${xLabel}`}>
-      {yt.map((v) => (
-        <g key={`y${v}`}>
-          <line x1={p.l} x2={W - p.r} y1={Y(v)} y2={Y(v)} className="grid" />
-          <text x={p.l - 6} y={Y(v) + 4} textAnchor="end">{yFmt ? yFmt(v) : logY ? `1e${Math.round(Math.log10(v))}` : v.toFixed(Math.abs(y1 - y0) < 5 ? 2 : 0)}</text>
-        </g>
-      ))}
-      {xt.map((v) => (
-        <text key={`x${v}`} x={X(v)} y={H - p.b + 16} textAnchor="middle">{xFmt ? xFmt(v) : v.toFixed(0)}</text>
-      ))}
-      <text x={(W + p.l) / 2} y={H - 4} textAnchor="middle" className="lbl">{xLabel}</text>
-      <text x={12} y={(H - p.b) / 2} textAnchor="middle" className="lbl" transform={`rotate(-90 12 ${(H - p.b) / 2})`}>{yLabel}</text>
-      {series.map((s) => {
-        const pts = s.points.filter(([x, y]) => Number.isFinite(y) && (!logY || y > 0) && Number.isFinite(x));
-        return (
-          <g key={s.name}>
-            <polyline fill="none" stroke={s.color} strokeWidth={1.8} strokeDasharray={s.dashed ? "5 4" : undefined}
-              points={pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} />
-            {s.dots && pts.map(([x, y], k) => <circle key={k} cx={X(x)} cy={Y(y)} r={3} fill={s.color} />)}
-          </g>
-        );
-      })}
-      {children}
-      <g transform={legend === "below" ? `translate(${p.l}, ${H + 6})` : `translate(${p.l + 8}, ${p.t + 6})`}>
-        {series.map((s, k) => (
-          <g key={s.name} transform={legend === "below"
-            ? `translate(${(k % 2) * ((W - p.l - p.r) / 2)}, ${Math.floor(k / 2) * 15})`
-            : `translate(0, ${k * 15})`}>
-            <line x1={0} x2={16} y1={5} y2={5} stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? "4 3" : undefined} />
-            <text x={22} y={9} className="leg">{s.name}</text>
-          </g>
-        ))}
-      </g>
+    <svg width="22" height="10" aria-hidden="true">
+      {line && <line x1={0} x2={22} y1={5} y2={5} stroke={color} strokeWidth={2} strokeDasharray={dashed ? "5 3" : undefined} />}
+      {(dots || !line) && <Mark x={11} y={5} r={3.5} shape={marker} color={color} />}
     </svg>
   );
 }
 
+const superscript = (n: number) => `10${[...String(n)].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)])).join("")}`;
+
+/** Pointer or arrow keys read the values at one x. `fill` stretches the plot to its panel's height,
+ *  never below `height`. */
+export function LineChart({ series, clouds = [], refs = [], xLabel, yLabel, logY, logX, height = 260, fill, yMin, yMax, xFmt, yFmt }: {
+  series: Series[]; clouds?: Cloud[]; refs?: Reference[]; xLabel: string; yLabel: string; logY?: boolean; logX?: boolean; height?: number; fill?: boolean;
+  yMin?: number; yMax?: number; xFmt?: (v: number) => string; yFmt?: (v: number) => string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const size = useSize(box, 560, height);
+  const W = size.w;
+  const [at, setAt] = useState<{ x: number; keyed: boolean } | null>(null);
+  const plotArea = useId();
+  const hover = at && at.x;
+  const H = fill ? Math.max(height, size.h) : height;
+  const p = { l: 44, r: 14, t: 26, b: 40 };
+  const all = [...series.flatMap((s) => s.points), ...clouds.flatMap((c) => c.xs.map((x, i) => [x, c.ys[i]] as [number, number]))]
+    .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y) && (!logY || y > 0));
+  if (!all.length) return <div className="empty">no data</div>;
+  const tx = (v: number) => (logX ? Math.log10(v) : v);
+  const ty = (v: number) => (logY ? Math.log10(Math.max(v, 1e-300)) : v);
+  const xs = all.map(([x]) => x);
+  const ys = all.map(([, y]) => y);
+  const [xLo, xHi] = [Math.min(...xs), Math.max(...xs)];
+  // An open linear axis ends on round values, so no point sits outside the labelled range.
+  const [yLo, yHi] = logY ? [yMin ?? Math.min(...ys), yMax ?? Math.max(...ys)] : niceRange(yMin ?? Math.min(...ys), yMax ?? Math.max(...ys), yMin === undefined, yMax === undefined);
+  const [x0, x1, y0, y1] = [tx(xLo), tx(xHi), ty(yLo), ty(yHi)];
+  const X = (v: number) => p.l + ((tx(v) - x0) / (x1 - x0 || 1)) * (W - p.l - p.r);
+  // Lines keep their true slope and are clipped at the edge of the plot; single points are held inside it.
+  const free = (v: number) => p.t + (1 - (ty(v) - y0) / (y1 - y0 || 1)) * (H - p.t - p.b);
+  const Y = (v: number) => Math.min(Math.max(free(v), p.t), H - p.b);
+  const inside = (v: number) => ty(v) >= y0 - 1e-9 && ty(v) <= y1 + 1e-9;
+  const yt = logY ? logTicks(yLo, yHi).filter((v) => Number.isInteger(Math.round(Math.log10(v) * 1e6) / 1e6)) : niceTicks(yLo, yHi, 5);
+  const xt = logX ? logTicks(xLo, xHi) : niceTicks(xLo, xHi, W < 420 ? 4 : 6);
+  const [xd, yd] = [tickDigits(xt), tickDigits(yt)];
+  const fx = xFmt ?? ((v: number) => v.toFixed(xd));
+  const fy = yFmt ?? ((v: number) => (logY ? superscript(Math.round(Math.log10(v))) : v.toFixed(yd)));
+
+  // Hover: snap to the nearest x that any series has, then read every series there.
+  const near = (pts: [number, number][], px: number) =>
+    pts.reduce<[number, number] | null>((b, q) => (Number.isFinite(q[1]) && (!b || Math.abs(X(q[0]) - px) < Math.abs(X(b[0]) - px)) ? q : b), null);
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    const q = near(series.flatMap((s) => s.points), px);
+    setAt(q && px > p.l - 8 ? { x: q[0], keyed: false } : null);
+  };
+  const stops = [...new Set(series.flatMap((s) => s.points).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y)).map(([x]) => x))].sort((a, b) => a - b);
+  const step = (e: KeyboardEvent) => {
+    const last = stops.length - 1;
+    if (e.key === "Escape") return setAt(null);
+    const i = hover === null ? -1 : stops.reduce((b, x, k) => (Math.abs(x - hover) < Math.abs(stops[b] - hover) ? k : b), 0);
+    const to = { ArrowRight: i + 1, ArrowLeft: i < 0 ? last : i - 1, Home: 0, End: last }[e.key];
+    if (to === undefined || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault();
+    setAt({ x: stops[Math.min(Math.max(to, 0), last)], keyed: true });
+  };
+  const read = hover === null ? [] : series.flatMap((s) => {
+    const q = near(s.points, X(hover));
+    return q && Math.abs(X(q[0]) - X(hover)) < 6 ? [{ s, q }] : [];
+  });
+  const digits = Math.max(yd + 1, 2);
+  const value = (v: number) => (logY ? v.toExponential(1) : v.toFixed(digits));
+  const heading = hover === null ? "" : `${xLabel}: ${xFmt ? xFmt(hover) : Number(hover.toPrecision(4))}`;
+  const name = `${yLabel} against ${xLabel}${series.length ? `: ${series.map((s) => s.name).join(", ")}` : ""}`;
+  const keys = stops.length > 0 && { tabIndex: 0, role: "group", "aria-label": `${name}. Left and right arrow keys read the values.`, onKeyDown: step, onBlur: () => setAt(null) };
+
+  return (
+    <div className={fill ? "plot fill" : "plot"}>
+      <ul className="legend">
+        {series.map((s) => <li key={s.name}><Key {...s} />{s.name}</li>)}
+        {clouds.map((c) => <li key={c.name}><Key color={c.color} line={false} />{c.name}</li>)}
+      </ul>
+      <div className="plot-b" ref={box} style={{ minHeight: height }} {...keys}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={name}
+        onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt((a) => (a?.keyed ? a : null))}>
+        <clipPath id={plotArea}><rect x={p.l - 1} y={p.t - 1} width={W - p.l - p.r + 2} height={H - p.t - p.b + 2} /></clipPath>
+        <text x={0} y={11} className="lbl">{yLabel}</text>
+        {yt.map((v) => (
+          <g key={`y${v}`}>
+            <line x1={p.l} x2={W - p.r} y1={Y(v)} y2={Y(v)} className="grid-line" />
+            <text x={p.l - 8} y={Y(v) + 4} textAnchor="end">{fy(v)}</text>
+          </g>
+        ))}
+        {xt.map((v) => (
+          <text key={`x${v}`} x={Math.min(X(v), W - 17)} y={H - p.b + 17} textAnchor="middle">{fx(v)}</text>
+        ))}
+        <text x={(W + p.l) / 2} y={H - 5} textAnchor="middle" className="lbl">{xLabel}</text>
+        {refs.map((r) => {
+          const [a, b] = "x" in r ? [[X(r.x), p.t], [X(r.x), H - p.b]] : "y" in r ? [[p.l, Y(r.y)], [W - p.r, Y(r.y)]]
+            : [r.from, r.to].map(([x]) => {
+              const end = Math.min(Math.max(x, xLo), xHi); // stops at the axis, not at the next label
+              return [X(end), Y(r.from[1] + ((end - r.from[0]) / (r.to[0] - r.from[0])) * (r.to[1] - r.from[1]))];
+            });
+          const right = "x" in r && b[0] > W * 0.7;
+          return (
+            <g key={r.label}>
+              <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={chart.reference} strokeWidth={1.25} strokeDasharray="5 4" />
+              {"x" in r ? <text x={a[0] + (right ? -6 : 6)} y={a[1] + 10} textAnchor={right ? "end" : "start"} className="leg">{r.label}</text>
+                : "y" in r ? <text x={a[0] + 6} y={a[1] - 6} className="leg">{r.label}</text>
+                  : <text x={b[0]} y={b[1] - 10} textAnchor="end" className="leg">{r.label}</text>}
+            </g>
+          );
+        })}
+        {clouds.map((c) => (
+          <g key={c.name} fill={c.color} fillOpacity={chart.cloudAlpha}>
+            {c.xs.map((x, i) => <circle key={i} cx={X(x)} cy={Y(c.ys[i])} r={2} />)}
+          </g>
+        ))}
+        {hover !== null && <line x1={X(hover)} x2={X(hover)} y1={p.t} y2={H - p.b} stroke={tokens.borderInput} />}
+        {series.map((s) => {
+          const pts = s.points.filter(([x, y]) => Number.isFinite(y) && (!logY || y > 0) && Number.isFinite(x));
+          return (
+            <g key={s.name}>
+              <polyline fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap={s.dashed ? "butt" : "round"} strokeDasharray={s.dashed ? "6 4" : undefined} clipPath={`url(#${plotArea})`}
+                points={pts.map(([x, y]) => `${X(x)},${free(y)}`).join(" ")} />
+              {s.dots && pts.filter(([, y]) => inside(y)).map(([x, y], k) => <Mark key={k} x={X(x)} y={Y(y)} r={4} shape={s.marker} color={s.color} />)}
+            </g>
+          );
+        })}
+        {read.filter(({ q }) => inside(q[1])).map(({ s, q }) => <Mark key={s.name} x={X(q[0])} y={Y(q[1])} r={5} shape={s.marker} color={s.color} />)}
+      </svg>
+      {hover !== null && read.length > 0 && (
+        <div className="tip" style={X(hover) > W / 2 ? { right: W - X(hover) + 12 } : { left: X(hover) + 12 }}>
+          <b>{heading}</b>
+          {read.map(({ s, q }) => <span key={s.name}><Key {...s} />{s.name}<em>{value(q[1])}</em></span>)}
+        </div>
+      )}
+      </div>
+      {stops.length > 0 && (
+        <p className="sr-only" aria-live="polite">{at?.keyed && `${heading}. ${read.map(({ s, q }) => `${s.name} ${value(q[1])}`).join(", ")}`}</p>
+      )}
+    </div>
+  );
+}
+
 export function BarChart({ data, max = 1, fmt = (v: number) => v.toFixed(3), highlight }: {
-  data: { label: string; value: number; err?: [number, number]; tone?: string }[]; max?: number; fmt?: (v: number) => string; highlight?: string;
+  data: { label: string; value: number; err?: [number, number]; tone?: string; color?: string }[]; max?: number; fmt?: (v: number) => string; highlight?: string;
 }) {
   return (
     <div className="bars">
       {data.map((d) => (
         <div key={d.label} className={`bar-row ${d.label === highlight ? "hl" : ""}`}>
-          <span className="bar-l" title={d.label}>{d.label}</span>
+          <span className="bar-l">{d.label}</span>
           <span className="bar-t">
-            <span className={`bar-f ${d.tone ?? ""}`} style={{ width: `${Math.max(0, Math.min(1, d.value / max)) * 100}%` }} />
+            <span className={`bar-f ${d.tone ?? ""}`} style={{ width: `${Math.max(0, Math.min(1, d.value / max)) * 100}%`, background: d.color }} />
             {d.err && (
-              <span className="bar-err" style={{ left: `${(d.err[0] / max) * 100}%`, width: `${((d.err[1] - d.err[0]) / max) * 100}%` }} />
+              <span className="bar-err" title={`${fmt(d.err[0])} to ${fmt(d.err[1])}`}
+                style={{ left: `${(d.err[0] / max) * 100}%`, width: `${((d.err[1] - d.err[0]) / max) * 100}%` }} />
             )}
           </span>
           <span className="bar-v">{fmt(d.value)}</span>
@@ -325,30 +425,32 @@ export function Heatmap({ labels, matrix, cols, label }: { labels: string[]; mat
   const rowSums = matrix.map((r) => r.reduce((a, b) => a + b, 0) || 1);
   const colLabels = cols ?? labels;
   return (
-    <div className="heat" role="table" aria-label={label} style={{ gridTemplateColumns: `70px repeat(${colLabels.length}, 1fr)` }}>
-      <span />
-      {colLabels.map((l) => <span key={`c${l}`} className="heat-h">{l}</span>)}
+    <div className="heat" role="table" aria-label={label} style={{ gridTemplateColumns: `max-content repeat(${colLabels.length}, minmax(0, 1fr))` }}>
+      <div role="row">
+        <span role="columnheader" aria-label={cols ? "group" : "true class"} />
+        {colLabels.map((l) => <span key={`c${l}`} role="columnheader" className="heat-h">{l}</span>)}
+      </div>
       {matrix.map((row, i) => (
-        <Fragment key={`row${i}`}>
-          <span className="heat-h r">{labels[i]}</span>
+        <div role="row" key={`row${i}`}>
+          <span role="rowheader" className="heat-h r">{labels[i]}</span>
           {row.map((v, j) => {
             const f = v / rowSums[i];
-            const bg = cols ? `rgba(34,211,238,${0.06 + 0.85 * f})`
-              : i === j ? `rgba(52,211,153,${0.12 + 0.8 * f})` : `rgba(248,113,113,${f * 1.6})`;
+            const [hue, a] = cols ? [tokens.brand, 0.85 * f] : i === j ? [tokens.success, 0.12 + 0.8 * f] : [tokens.danger, Math.min(0.95, f * 1.6)];
             const what = cols ? `${labels[i]} · ${colLabels[j]}` : `true ${labels[i]} → pred ${colLabels[j]}`;
+            const { background, color } = wash(hue, a);
+            const shown = (f * 100).toFixed(0);
             return (
-              <span key={`${i}-${j}`} className="heat-c" title={`${what}: ${v} (${(f * 100).toFixed(1)}%)`} style={{ background: bg }}>
-                {(f * 100).toFixed(0)}
+              <span key={`${i}-${j}`} role="cell" className={`heat-c ${shown === "0" ? "zero" : ""}`} title={`${what}: ${v} (${(f * 100).toFixed(1)}%)`}
+                style={{ background: shown === "0" ? undefined : background, color: shown === "0" ? undefined : color }}>
+                {shown}
               </span>
             );
           })}
-        </Fragment>
+        </div>
       ))}
     </div>
   );
 }
-
-const CATEGORY_COLORS = ["#22d3ee", "#a78bfa", "#f472b6", "#34d399", "#fbbf24", "#f87171", "#60a5fa", "#c084fc", "#4ade80", "#fb923c", "#e879f9", "#2dd4bf", "#facc15", "#94a3b8"];
 
 /** Sort "(5, 10]" after "(0, 5]" and "cluster 10" after "cluster 9". */
 function naturalKey(s: string): [string, number] {
@@ -356,35 +458,60 @@ function naturalKey(s: string): [string, number] {
   return m ? [s.slice(0, m.index), parseFloat(m[0])] : [s, 0];
 }
 
-export function ScatterChart({ x, y, category, height = 280 }: { x: number[]; y: number[]; category: string[]; height?: number }) {
-  const W = 560;
+/** `colors` names each category's colour; without it, groups get seven hues, then the same hues hollow. */
+export function ScatterChart({ x, y, category, colors, height = 280, label }: {
+  x: number[]; y: number[]; category: string[]; colors?: (category: string, index: number) => string; height?: number; label: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const W = useWidth(box, 560);
+  const [only, setOnly] = useState<string | null>(null);
   const H = height;
-  const p = { l: 12, r: 12, t: 12, b: 12 };
+  const p = 12;
   const q = (v: number[], f: number) => [...v].sort((a, b) => a - b)[Math.floor(f * (v.length - 1))];
   const [x0, x1, y0, y1] = [q(x, 0.005), q(x, 0.995), q(y, 0.005), q(y, 0.995)];
-  const sx = (v: number) => p.l + ((Math.min(Math.max(v, x0), x1) - x0) / (x1 - x0 || 1)) * (W - p.l - p.r);
-  const sy = (v: number) => H - p.b - ((Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0 || 1)) * (H - p.t - p.b);
+  const sx = (v: number) => p + ((Math.min(Math.max(v, x0), x1) - x0) / (x1 - x0 || 1)) * (W - 2 * p);
+  const sy = (v: number) => H - p - ((Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0 || 1)) * (H - 2 * p);
   const cats = [...new Set(category)].sort((a, b) => {
     const [pa, na] = naturalKey(a);
     const [pb, nb] = naturalKey(b);
     return pa === pb ? na - nb : pa.localeCompare(pb);
   });
-  const color = new Map(cats.map((c, i) => [c, CATEGORY_COLORS[i % CATEGORY_COLORS.length]]));
+  const style = new Map(cats.map((c, i) => [c, colors ? { color: colors(c, i), hollow: false } : groupStyle(i)]));
+  const active = only !== null && cats.includes(only) ? only : null;
+  const dot = (c: string) => {
+    const s = style.get(c)!;
+    return s.hollow ? { fill: "none", stroke: s.color, strokeWidth: 1.3 } : { fill: s.color };
+  };
   return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="scatter plot">
-        <rect x={0.5} y={0.5} width={W - 1} height={H - 1} fill="none" stroke={GRID} />
+    <div className="plot" ref={box}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="chart framed" role="img" aria-label={label}>
         {x.map((xv, i) => (
-          <circle key={i} cx={sx(xv)} cy={sy(y[i])} r={2.2} fill={color.get(category[i])} fillOpacity={0.75} />
+          <circle key={i} cx={sx(xv)} cy={sy(y[i])} r={2.6} {...dot(category[i])} opacity={active === null || active === category[i] ? 1 : 0.08} />
         ))}
       </svg>
-      <div className="row" style={{ gap: 12, fontSize: 11.5, color: "var(--muted)", marginTop: 6 }}>
+      <div className="legend picks" role="group" aria-label="Highlight one group">
         {cats.map((c) => (
-          <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 9, background: color.get(c) }} />{c}
-          </span>
+          <button key={c} type="button" aria-pressed={active === c} onClick={() => setOnly(active === c ? null : c)}>
+            <svg width="10" height="10" aria-hidden="true"><circle cx={5} cy={5} r={3.8} {...dot(c)} /></svg>{c}
+          </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Lets a wide diagram or table scroll inside its panel instead of widening the page. */
+export function Scroll({ children, minWidth, label, focus }: { children: ReactNode; minWidth?: number; label: string; focus?: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  // `focus` (0 to 1) is the part worth seeing when it does not all fit.
+  useEffect(() => {
+    const el = box.current;
+    if (el && focus !== undefined) el.scrollLeft = focus * el.scrollWidth - el.clientWidth / 2;
+  }, [focus]);
+  const over = useOverflow(box);
+  return (
+    <div className="scroll-x" ref={box} {...(over && { tabIndex: 0, role: "region", "aria-label": label })}>
+      <div style={{ minWidth }}>{children}</div>
     </div>
   );
 }

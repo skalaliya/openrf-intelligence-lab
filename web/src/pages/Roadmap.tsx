@@ -1,4 +1,4 @@
-import { Panel, StatusPill } from "../components/ui";
+import { PageHeader, Panel, StatusPill, Table } from "../components/ui";
 
 const HW = [
   { stage: "H0", name: "Commercial RX-only SDR via SoapySDR", status: "UNVALIDATED", what: "Adapter code exists; first bench test with an RTL-SDR v4 against a calibrated signal source. Validates the HAL and pipeline on real captures (RECORDED / LIVE provenance)." },
@@ -21,41 +21,35 @@ const RELEASES = [
 export default function RoadmapPage() {
   return (
     <>
-      <header className="page-h">
-        <div>
-          <span className="eyebrow">Research · Hardware</span>
-          <h1>Hardware programme & roadmap</h1>
-          <p>
-            I don't want this project to depend on buying an SDR. The hardware is developed in stages, from simple
-            measurable circuits up to a custom quadrature receiver. Status words have strict meanings:{" "}
-            <b>designed</b> (on paper or in KiCad), <b>simulated</b>, <b>manufactured</b>, and <b>validated</b> (measured
-            on a bench, with evidence in the repo). No board has been manufactured yet.
-          </p>
-        </div>
-      </header>
+      <PageHeader eyebrow="Research · Hardware" title="Hardware programme & roadmap">
+          I don't want this project to depend on buying an SDR. The hardware is developed in stages, from simple
+          measurable circuits up to a custom quadrature receiver. Status words have strict meanings:{" "}
+          <b>designed</b> (on paper or in KiCad), <b>simulated</b>, <b>manufactured</b>, and <b>validated</b> (measured
+          on a bench, with evidence in the repo). No board has been manufactured yet.
+      </PageHeader>
 
       <Panel title="Hardware stages" subtitle="Every stage ends with a measurement, not just a design">
-        <table className="t">
+        <Table cards>
           <thead><tr><th>Stage</th><th>Deliverable</th><th>Status</th><th>Scope</th></tr></thead>
           <tbody>
             {HW.map((h) => (
-              <tr key={h.stage}><td className="mono">{h.stage}</td><td><b>{h.name}</b></td><td><StatusPill status={h.status} /></td><td style={{ color: "var(--muted)" }}>{h.what}</td></tr>
+              <tr key={h.stage}><td className="mono">{h.stage}</td><td><b>{h.name}</b></td><td><StatusPill status={h.status} /></td><td className="muted">{h.what}</td></tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </Panel>
 
-      <div className="grid g2" style={{ marginTop: 14 }}>
+      <div className="grid g2">
         <Panel title="Direct sampling vs down-conversion" subtitle="Summary of docs/hardware/01-architecture-tradeoffs.md">
-          <table className="t">
-            <thead><tr><th /><th>Direct RF sampling</th><th>Superheterodyne / zero-IF</th></tr></thead>
+          <Table>
+            <thead><tr><th /><th>Direct RF sampling</th><th>Super&shy;heterodyne / zero-IF</th></tr></thead>
             <tbody>
               <tr><td>ADC rate</td><td>≥ 2× highest RF (or band-pass in a higher Nyquist zone)</td><td>≥ channel bandwidth (complex)</td></tr>
               <tr><td>Analogue complexity</td><td>Low: filter + LNA</td><td>Mixer, LO/PLL, I/Q matching</td></tr>
               <tr><td>Problems</td><td>Clock jitter (SNR ≤ −20·log10(2π f σ)), cost, power, data rate</td><td>DC offset, I/Q imbalance, LO leakage, images</td></tr>
               <tr><td>Good for</td><td>HF, wideband surveillance with RFSoC-class parts</td><td>VHF–6 GHz on a hobby budget (my choice for H3)</td></tr>
             </tbody>
-          </table>
+          </Table>
         </Panel>
         <Panel title="Responsible engineering boundaries">
           <ul className="clean">
@@ -68,13 +62,13 @@ export default function RoadmapPage() {
         </Panel>
       </div>
 
-      <Panel title="Release roadmap" subtitle="Reflects actual progress; nothing is marked done because documentation exists" className="">
-        <div className="grid g3" style={{ marginTop: 4 }}>
+      <Panel title="Release roadmap" subtitle="Reflects actual progress; nothing is marked done because documentation exists">
+        <div className="grid g3">
           {RELEASES.map((r) => (
-            <div key={r.v} className="stat" style={{ gap: 6 }}>
-              <span className="row" style={{ justifyContent: "space-between" }}><b className="mono">{r.v}</b><StatusPill status={r.status} /></span>
-              <b>{r.title}</b>
-              <ul className="clean" style={{ margin: 0 }}>{r.items.map((i) => <li key={i}>{i}</li>)}</ul>
+            <div key={r.v} className="release">
+              <span className="release-h"><b className="mono">{r.v}</b><StatusPill status={r.status} /></span>
+              <h3>{r.title}</h3>
+              <ul className="clean">{r.items.map((i) => <li key={i}>{i}</li>)}</ul>
             </div>
           ))}
         </div>

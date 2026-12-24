@@ -16,5 +16,6 @@ export default defineConfig({
   // The preview stands in for static hosting (GitHub Pages), where there is no backend.
   preview: { proxy: {} },
   // Vitest owns src/; the Playwright specs in e2e/ run with `npm run e2e`.
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  // css: true lets the palette test read styles.css.
+  test: { css: true, environment: "node", include: ["src/**/*.test.ts"] },
 });

@@ -697,8 +697,9 @@ def render_markdown(r: dict[str, Any]) -> str:
         parts.append(
             f"### Confirmation corpus (scored once, {c['date']}, saved checkpoints)\n\n"
             f"{c['corpus']['recordings']} recordings / {c['corpus']['windows']} windows never used "
-            "before. Each model's five seeds' checkpoints were scored; accuracy is per-window "
-            "correctness averaged over seeds, with a recording-level bootstrap interval.\n\n"
+            "to train or select these models. Each model's five seeds' checkpoints were scored; "
+            "accuracy is per-window correctness averaged over seeds, with a recording-level "
+            "bootstrap interval.\n\n"
             + md_table(
                 ["model", "accuracy", "95% CI", "QPSK", "QAM16"],
                 [

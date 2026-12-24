@@ -32,7 +32,7 @@ your browser, no install.
 | **Stack** | Python 3.12 (NumPy, SciPy, scikit-learn, PyTorch, pandas/PyArrow, Pydantic, FastAPI) · React 19 + TypeScript + Vite |
 | **Data** | 480 SigMF recordings → 14,880 feature windows in a validated Parquet store |
 | **Experiments** | Nine studies with hypotheses stated up front, baselines, grouped splits and confidence intervals, including negative results |
-| **Quality** | 234 Python and 34 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
+| **Quality** | 234 Python and 52 web tests of the physics, DSP, data and models against theory, `mypy --strict`, Python ↔ TypeScript parity tests, CI on every push |
 | **Safety** | Receive-only by design; no transmit, jamming or protocol-decoding capability |
 | **Try it** | In a browser now, on a laptop in minutes, on a real radio next: [what you need](#try-it-what-you-need) |
 
@@ -266,7 +266,7 @@ Working from a shell (sizes, metadata with `jq`, checksums, logs): see the
   temporary directory, check the manifest's checksums against the raw files and every result
   against a [shared JSON schema](schemas/experiments.schema.json), and run the chain twice:
   outputs must be identical apart from timing fields.
-- **20 browser tests** (Playwright) open every page against the static build and against
+- **56 browser tests** (Playwright) open every page against the static build and against
   `openrf serve` serving the chain's output, check the REST endpoints, the WebSocket stream and
   the SIMULATED badge, and fail on any console error.
 - **Parity tests** (Vitest) hold the TypeScript engine to Python reference outputs.
