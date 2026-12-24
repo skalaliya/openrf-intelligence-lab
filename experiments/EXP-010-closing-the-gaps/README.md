@@ -112,7 +112,7 @@ Development set: 384 recordings / 11904 windows, re-split into train and validat
 
 ### Confirmation corpus (scored once, 2026-12-18, saved checkpoints)
 
-480 recordings / 14880 windows never used before. Each model's five seeds' checkpoints were scored; accuracy is per-window correctness averaged over seeds, with a recording-level bootstrap interval.
+480 recordings / 14880 windows never used to train or select these models. Each model's five seeds' checkpoints were scored; accuracy is per-window correctness averaged over seeds, with a recording-level bootstrap interval.
 
 | model | accuracy | 95% CI | QPSK | QAM16 |
 |---|---|---|---|---|

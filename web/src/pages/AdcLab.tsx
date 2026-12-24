@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LineChart } from "../components/charts";
-import { fmt, Panel, ProvenanceBadge, Slider, Stat } from "../components/ui";
+import { fmt, PageHeader, Panel, ProvenanceBadge, Slider, Stat, Table } from "../components/ui";
 import { fft, formatHz } from "../engine/math";
+import { useAnimation, useWidth } from "../lib/hooks";
+import { chart, domain, tokens } from "../theme/palette";
 
 const alias = (f: number, fs: number) => {
   const r = ((f % fs) + fs) % fs;
@@ -9,7 +11,8 @@ const alias = (f: number, fs: number) => {
 };
 
 function SamplingView({ fin, fs }: { fin: number; fs: number }) {
-  const W = 600;
+  const box = useRef<HTMLDivElement>(null);
+  const W = useWidth(box, 600);
   const H = 200;
   const T = 0.01; // 10 ms window
   const fa = alias(fin, fs);
@@ -20,21 +23,23 @@ function SamplingView({ fin, fs }: { fin: number; fs: number }) {
   // phase-consistent alias: the sampled values of cos(2π fin t) equal cos(2π fa t) (± sign of phase)
   const sign = ((fin % fs) + fs) % fs > fs / 2 ? -1 : 1;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart">
-      <line x1={20} x2={W - 20} y1={H / 2} y2={H / 2} className="grid" />
-      <polyline fill="none" stroke="#22d3ee" strokeWidth={1.4} opacity={0.75} points={cont.map((t) => `${X(t)},${Y(Math.cos(2 * Math.PI * fin * t))}`).join(" ")} />
+    <div className="plot" ref={box}>
+    <p className="fine">continuous input {formatHz(fin)} (cyan) · samples at fs = {formatHz(fs)} (amber){fa !== fin ? ` · what the ADC "sees": ${formatHz(fa)} (red)` : ""}</p>
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Sampling a sine wave, with its alias when it is under-sampled">
+      <line x1={20} x2={W - 20} y1={H / 2} y2={H / 2} className="grid-line" />
+      <polyline fill="none" stroke={domain.digital} strokeWidth={1.6} opacity={0.8} points={cont.map((t) => `${X(t)},${Y(Math.cos(2 * Math.PI * fin * t))}`).join(" ")} />
       {fa !== fin && (
-        <polyline fill="none" stroke="#f87171" strokeWidth={2} strokeDasharray="6 4" points={cont.map((t) => `${X(t)},${Y(Math.cos(2 * Math.PI * fa * t * sign) )}`).join(" ")} />
+        <polyline fill="none" stroke={tokens.danger} strokeWidth={2} strokeDasharray="6 4" points={cont.map((t) => `${X(t)},${Y(Math.cos(2 * Math.PI * fa * t * sign) )}`).join(" ")} />
       )}
       {samples.map((t, i) => (
         <g key={i}>
-          <line x1={X(t)} x2={X(t)} y1={H / 2} y2={Y(Math.cos(2 * Math.PI * fin * t))} stroke="#fbbf24" opacity={0.4} />
-          <circle cx={X(t)} cy={Y(Math.cos(2 * Math.PI * fin * t))} r={3.2} fill="#fbbf24" />
+          <line x1={X(t)} x2={X(t)} y1={H / 2} y2={Y(Math.cos(2 * Math.PI * fin * t))} stroke={tokens.warning} opacity={0.4} />
+          <circle cx={X(t)} cy={Y(Math.cos(2 * Math.PI * fin * t))} r={4} fill={tokens.warning} stroke={chart.surface} strokeWidth={1.5} />
         </g>
       ))}
-      <text x={24} y={14}>continuous input {formatHz(fin)} (cyan) · samples at fs = {formatHz(fs)} (amber){fa !== fin ? ` · what the ADC "sees": ${formatHz(fa)} (red)` : ""}</text>
-      <text x={W - 60} y={H - 4}>10 ms</text>
+      <text x={W - 20} y={H - 4} textAnchor="end">10 ms</text>
     </svg>
+    </div>
   );
 }
 
@@ -77,43 +82,56 @@ function spectrumOf(re: Float64Array, im: Float64Array, fs: number): [number, nu
   return out;
 }
 
-function Phasor() {
-  const ref = useRef<SVGSVGElement>(null);
-  const [t, setT] = useState(0);
+function Phasor({ running }: { running: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const W = useWidth(box, 560);
+  const [t, setT] = useState(0.5);
   useEffect(() => {
+    if (!running) return;
     let raf = 0;
+    let last = 0;
     const loop = (ts: number) => {
-      setT(ts / 1000);
+      if (last) setT((v) => v + (ts - last) / 1000); // resumes from where it stopped
+      last = ts;
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [running]);
   const ph = 2 * Math.PI * 0.25 * t;
   const I = Math.cos(ph);
   const Q = Math.sin(ph);
-  const cx = 110;
-  const cy = 110;
-  const r = 80;
+  const small = W < 460;
+  const r = small ? 52 : 112;
+  const H = small ? 236 : 330;
+  const amp = small ? 38 : 56; // height of the traces
+  const cx = r + 14;
+  const cy = small ? 124 : 170;
+  const [yi, yq] = small ? [66, 186] : [88, 254]; // centre line of each trace
+  const left = 2 * r + 60; // where the I(t) and Q(t) traces start
+  const label = Math.min(left, W - 106); // the formulas are wider than the traces on a small phone
+  const dx = (W - left - 8) / 119;
   const hist = Array.from({ length: 120 }, (_, k) => ph - k * 0.05);
   return (
-    <svg ref={ref} viewBox="0 0 560 220" className="chart">
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#26344f" />
-      <line x1={cx - r - 10} x2={cx + r + 10} y1={cy} y2={cy} className="grid" />
-      <line x1={cx} x2={cx} y1={cy - r - 10} y2={cy + r + 10} className="grid" />
-      <line x1={cx} y1={cy} x2={cx + r * I} y2={cy - r * Q} stroke="#a78bfa" strokeWidth={3} />
-      <line x1={cx + r * I} y1={cy - r * Q} x2={cx + r * I} y2={cy} stroke="#22d3ee" strokeDasharray="3 3" />
-      <line x1={cx + r * I} y1={cy - r * Q} x2={cx} y2={cy - r * Q} stroke="#f472b6" strokeDasharray="3 3" />
-      <circle cx={cx + r * I} cy={cy - r * Q} r={5} fill="#a78bfa" />
-      <text x={cx + r + 12} y={cy + 4}>I</text>
-      <text x={cx - 4} y={cy - r - 14}>Q</text>
-      {/* I(t) and Q(t) traces */}
-      <polyline fill="none" stroke="#22d3ee" strokeWidth={1.6} points={hist.map((p, k) => `${230 + k * 2.6},${70 - 40 * Math.cos(p)}`).join(" ")} />
-      <polyline fill="none" stroke="#f472b6" strokeWidth={1.6} points={hist.map((p, k) => `${230 + k * 2.6},${170 - 40 * Math.sin(p)}`).join(" ")} />
-      <text x={232} y={22}>I[n] = A·cos(φ[n])</text>
-      <text x={232} y={124}>Q[n] = A·sin(φ[n])</text>
-      <text x={20} y={214}>x[n] = I[n] + jQ[n] = A·e^(jφ[n]). Counter-clockwise rotation = positive frequency.</text>
-    </svg>
+    <div className="plot" ref={box}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="A rotating phasor and its I and Q projections over time">
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke={tokens.borderStrong} />
+        <line x1={cx - r - 10} x2={cx + r + 10} y1={cy} y2={cy} className="grid-line" />
+        <line x1={cx} x2={cx} y1={cy - r - 10} y2={cy + r + 10} className="grid-line" />
+        <line x1={cx + r * I} y1={cy - r * Q} x2={cx + r * I} y2={cy} stroke={chart.i} strokeWidth={1.5} strokeDasharray="3 3" />
+        <line x1={cx + r * I} y1={cy - r * Q} x2={cx} y2={cy - r * Q} stroke={chart.q} strokeWidth={1.5} strokeDasharray="3 3" />
+        <line x1={cx} y1={cy} x2={cx + r * I} y2={cy - r * Q} stroke={tokens.brand} strokeWidth={3} strokeLinecap="round" />
+        <circle cx={cx + r * I} cy={cy - r * Q} r={5.5} fill={tokens.brand} stroke={chart.surface} strokeWidth={2} />
+        <text x={cx + r + 14} y={cy + 4}>I</text>
+        <text x={cx - 4} y={cy - r - 14}>Q</text>
+        {/* I(t) and Q(t) traces */}
+        <text x={label} y={16}>I[n] = A·cos(φ[n])</text>
+        <polyline fill="none" stroke={chart.i} strokeWidth={2} points={hist.map((p, k) => `${left + k * dx},${yi - amp * Math.cos(p)}`).join(" ")} />
+        <text x={label} y={yq - amp - 14}>Q[n] = A·sin(φ[n])</text>
+        <polyline fill="none" stroke={chart.q} strokeWidth={2} points={hist.map((p, k) => `${left + k * dx},${yq - amp * Math.sin(p)}`).join(" ")} />
+      </svg>
+      <p className="fine">x[n] = I[n] + jQ[n] = A·e^(jφ[n]). Counter-clockwise rotation = positive frequency.</p>
+    </div>
   );
 }
 
@@ -126,6 +144,7 @@ const FORMATS = [
 ];
 
 export default function AdcPage() {
+  const [running, toggle] = useAnimation();
   const [fin, setFin] = useState(700);
   const [fs, setFs] = useState(1000);
   const [bits, setBits] = useState(4);
@@ -155,32 +174,26 @@ export default function AdcPage() {
 
   return (
     <>
-      <header className="page-h">
-        <div>
-          <span className="eyebrow">Explore · Converters</span>
-          <h1>ADC & I/Q engineering lab</h1>
-          <p>
-            An ADC does two things: it samples (discretises time) and quantises (discretises amplitude). Sampling limits
-            the bandwidth you can see without ambiguity; quantisation limits the dynamic range. A quadrature receiver uses
-            two ADCs to capture the complex signal x[n] = I[n] + jQ[n].
-          </p>
-        </div>
-        <ProvenanceBadge kind="SIMULATED" detail="Synthetic waveforms computed in the browser" />
-      </header>
+      <PageHeader eyebrow="Explore · Converters" title="ADC & I/Q engineering lab"
+        right={<ProvenanceBadge kind="SIMULATED" detail="Synthetic waveforms computed in the browser" />}>
+          An ADC does two things: it samples (discretises time) and quantises (discretises amplitude). Sampling limits
+          the bandwidth you can see without ambiguity; quantisation limits the dynamic range. A quadrature receiver uses
+          two ADCs to capture the complex signal x[n] = I[n] + jQ[n].
+      </PageHeader>
 
       <div className="grid g2">
         <Panel title="1 · Sampling and aliasing" subtitle="Nyquist–Shannon: a real signal sampled at fs is unambiguous only below fs/2">
           <SamplingView fin={fin} fs={fs} />
-          <div className="grid g2" style={{ marginTop: 10 }}>
+          <div className="grid g2">
             <Slider label="Input frequency" value={fin} min={20} max={3000} step={10} unit=" Hz" onChange={setFin} />
             <Slider label="Sample rate fs" value={fs} min={200} max={4000} step={10} unit=" S/s" onChange={setFs} />
           </div>
-          <div className="stats" style={{ marginTop: 10 }}>
+          <div className="stats three">
             <Stat label="Nyquist fs/2" value={`${fs / 2}`} unit="Hz" />
             <Stat label="Apparent (alias)" value={`${fa.toFixed(0)}`} unit="Hz" tone={fa !== fin ? "bad" : "good"} />
             <Stat label="Nyquist zone" value={`${zone}`} sub={zone > 1 ? "folded: needs an anti-alias filter, or deliberate band-pass sampling" : "baseband"} />
           </div>
-          <p className="callout info" style={{ marginTop: 10 }}>
+          <p className="callout info">
             This is why every receiver puts an <b>anti-aliasing filter</b> in front of the ADC. It also shows why a
             2.4 GHz carrier is not digitised directly by a cheap ADC. The front end first <b>down-converts</b> the band
             of interest to near 0 Hz, so a few MS/s cover the channel. Direct RF sampling exists, but it needs GS/s
@@ -191,60 +204,61 @@ export default function AdcPage() {
         <Panel title="2 · Quantisation and bit depth" subtitle="N bits → 2^N levels; each bit adds ≈ 6.02 dB of SQNR">
           <LineChart height={210} xLabel="sample index" yLabel="amplitude (FS)" yMin={-1.05} yMax={1.05}
             series={[
-              { name: "analogue input", color: "#22d3ee", points: q.wave },
-              { name: `${bits}-bit ADC output`, color: "#fbbf24", points: q.stair },
+              { name: "analogue input", color: tokens.accent, points: q.wave },
+              { name: `${bits}-bit ADC output`, color: tokens.warning, points: q.stair },
             ]} />
-          <div className="grid g2" style={{ marginTop: 8 }}>
+          <div className="grid g2">
             <Slider label="Resolution" value={bits} min={1} max={14} step={1} unit=" bit" onChange={setBits} />
             <Slider label="Input amplitude" value={amp} min={0.05} max={1.6} step={0.01} unit=" FS" onChange={setAmp} />
           </div>
-          <div className="stats" style={{ marginTop: 10 }}>
+          <div className="stats two">
             <Stat label="Measured SQNR" value={fmt(q.sqnr)} unit="dB" tone={q.clip > 0 ? "bad" : undefined} />
             <Stat label="Theory (full-scale sine)" value={fmt(theory)} unit="dB" sub="6.02·N + 1.76" />
             <Stat label="Levels" value={`${Math.pow(2, bits)}`} />
             <Stat label="Clipped samples" value={`${(q.clip * 100).toFixed(1)}`} unit="%" tone={q.clip > 0 ? "bad" : "good"} />
           </div>
-          <p className="sub" style={{ color: "var(--muted)", marginBottom: 0 }}>
+          <p className="muted">
             Lower the amplitude and SQNR drops 1 dB per dB of back-off. Raise it past full scale and clipping destroys the
             signal. Gain control (AGC) keeps the input in that window.
           </p>
         </Panel>
 
-        <Panel title="3 · Real vs complex (I/Q) sampling" subtitle="Input: tones at +150 Hz and −260 Hz (half amplitude), fs = 1 kS/s">
+        <Panel title="3 · Real vs complex (I/Q) sampling" className="span2" subtitle="Input: tones at +150 Hz and −260 Hz (half amplitude), fs = 1 kS/s">
           <div className="grid g2">
             <LineChart height={200} xLabel="frequency (kHz)" yLabel="dB" yMin={-80} yMax={5}
-              series={[{ name: "real-only sampling", color: "#f87171", points: spectra.real }]} />
+              series={[{ name: "real-only sampling", color: tokens.danger, points: spectra.real }]} />
             <LineChart height={200} xLabel="frequency (kHz)" yLabel="dB" yMin={-80} yMax={5}
-              series={[{ name: "complex I/Q sampling", color: "#22d3ee", points: spectra.complex }]} />
+              series={[{ name: "complex I/Q sampling", color: tokens.accent, points: spectra.complex }]} />
           </div>
-          <p style={{ marginBottom: 0 }}>
+          <p>
             A real signal's spectrum is always mirror-symmetric, so +150 Hz and −150 Hz cannot be told apart and the
             −260 Hz tone shows up at ±260 Hz too. Complex sampling keeps the sign of frequency. One I/Q pair per instant
             therefore covers a full fs of bandwidth (−fs/2…+fs/2), which is why SDRs deliver I/Q.
           </p>
         </Panel>
 
-        <Panel title="4 · The I/Q phasor" subtitle="A complex sample is a point on the plane: magnitude = amplitude, angle = phase">
-          <Phasor />
+        <Panel title="4 · The I/Q phasor" subtitle="A complex sample is a point on the plane: magnitude = amplitude, angle = phase"
+          right={<button onClick={toggle}>{running ? "Pause" : "Run"}</button>}>
+          <Phasor running={running} />
         </Panel>
 
-        <Panel title="5 · Storing I/Q: why binary, not CSV" className="span2" subtitle="Data volume is the first thing an SDR data pipeline has to handle">
+        <Panel title="5 · Storing I/Q: why binary, not CSV" subtitle="Data volume is the first thing an SDR data pipeline has to handle">
           <Slider label="Sample rate" value={rate} min={0.25} max={61.44} step={0.01} unit=" MS/s" onChange={setRate} />
-          <table className="t" style={{ marginTop: 10 }}>
-            <thead><tr><th>Format</th><th style={{ textAlign: "right" }}>bytes/sample</th><th style={{ textAlign: "right" }}>MB/s</th><th style={{ textAlign: "right" }}>GB/hour</th><th>Notes</th></tr></thead>
+          <Table cards="lead">
+            <thead><tr><th>Format</th><th className="n">bytes/sample</th><th className="n">MB/s</th><th className="n">GB/hour</th><th>Notes</th></tr></thead>
             <tbody>
               {FORMATS.map((f) => (
                 <tr key={f.name}>
                   <td className="mono">{f.name}</td>
-                  <td className="n">{f.bytes}</td>
-                  <td className="n">{(rate * f.bytes).toFixed(1)}</td>
-                  <td className="n">{((rate * f.bytes * 3600) / 1000).toFixed(1)}</td>
-                  <td style={{ color: "var(--muted)" }}>{f.note}</td>
+                  <td data-label="bytes/sample" className="n">{f.bytes}</td>
+                  <td data-label="MB/s" className="n">{(rate * f.bytes).toFixed(1)}</td>
+                  <td data-label="GB/hour" className="n">{((rate * f.bytes * 3600) / 1000).toFixed(1)}</td>
+                  <td className="muted">{f.note}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-          <p style={{ marginBottom: 0 }}>
+          </Table>
+          <p>
             OpenRF stores raw captures as <code>cf32_le</code> in <b>SigMF</b> (<code>.sigmf-data</code> plus a JSON{" "}
             <code>.sigmf-meta</code> with sample rate, centre frequency, hardware, licence and provenance). Extracted
             features, which are small, tabular and typed, go to <b>Parquet</b>. CSV is kept only for human-readable

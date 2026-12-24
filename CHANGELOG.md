@@ -5,8 +5,28 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The web lab has a new dark theme shared with [Algorythmos](https://algorythmos.com): violet and
+  cyan on near-black, self-hosted Inter, and one typed palette (`web/src/theme/palette.ts`) that
+  the stylesheet, SVG and canvas charts all follow. Tests check that the two stay in step, that
+  text meets WCAG AA contrast, and that chart colours stay apart under simulated colour blindness.
+- The overview opens with the study's headline figures, read from the exported data. The research
+  page opens with the main finding and an index of every experiment, each with its own address
+  (`#/research/exp-010`). No result or model changed; the EXP-010 wording now says the
+  confirmation corpus was never used to train or select these models.
+- Charts draw at their real width, keep legends off the data and show values on hover or, once
+  focused, with the left and right arrow keys. Lines that leave the plot are clipped at its edge
+  instead of flattened along it. A model or modulation keeps one colour throughout.
+- The phasor and link animations can be paused, and start paused under reduced motion.
+- Phones get a top bar with a menu, and no page scrolls sideways at 375 px. Record tables turn into
+  cards in narrow panels, so no figure is cut off at 320 px. These, and where keyboard focus goes,
+  are browser-tested.
+
 ### Fixed
 
+- The model card names the optimiser actually used (AdamW with a one-cycle schedule) and says that
+  every simulated AM and FM recording carries the same two-tone message.
 - The API now rejects malformed simulation parameters (unknown modulation, non-numeric or
   non-finite values) with a 422 instead of a 500, and the `/ws/stream` WebSocket answers a bad
   message with an error frame and keeps streaming instead of closing. A non-finite `fps` is

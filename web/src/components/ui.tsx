@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, useRef, type CSSProperties, type ReactNode } from "react";
 import type { EngineKind, ProvenanceKind } from "../lib/backend";
+import { useOverflow } from "../lib/hooks";
 
 export function ProvenanceBadge({ kind, detail }: { kind: ProvenanceKind; detail?: string }) {
   const text = { SIMULATED: "SIMULATED DATA", RECORDED: "RECORDED DATA", LIVE: "LIVE SDR HARDWARE" }[kind];
@@ -21,34 +22,75 @@ export function EngineBadge({ engine }: { engine: EngineKind }) {
   return <span className={`engine engine-${engine}`}>{t}</span>;
 }
 
-export function Panel({ title, right, children, className = "", subtitle }: {
-  title: string; right?: ReactNode; children: ReactNode; className?: string; subtitle?: string;
+export function PageHeader({ eyebrow, title, children, right }: { eyebrow: string; title: string; children: ReactNode; right?: ReactNode }) {
+  return (
+    <header className="page-h">
+      <div>
+        <span className="eyebrow">{eyebrow}</span>
+        <h1>{title}</h1>
+        <p>{children}</p>
+      </div>
+      {right && <div className="page-r">{right}</div>}
+    </header>
+  );
+}
+
+const PanelTitle = createContext("");
+
+/** What a table or code block needs to be scrolled from the keyboard, but only while it does scroll. */
+function useScrollable(what: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const title = useContext(PanelTitle);
+  const over = useOverflow(ref);
+  return { ref, ...(over && { tabIndex: 0, role: "region", "aria-label": title ? `${title}, ${what}` : what }) };
+}
+
+export function Panel({ title, right, children, className = "", subtitle, id }: {
+  title: string; right?: ReactNode; children: ReactNode; className?: string; subtitle?: string; id?: string;
 }) {
   return (
-    <section className={`panel ${className}`}>
+    <section className={`panel ${className}`} id={id}>
       <header className="panel-h">
         <div>
-          <h3>{title}</h3>
+          <h2 tabIndex={id ? -1 : undefined}>{title}</h2>
           {subtitle && <p className="sub">{subtitle}</p>}
         </div>
         {right}
       </header>
-      <div className="panel-b">{children}</div>
+      <div className="panel-b"><PanelTitle value={title}>{children}</PanelTitle></div>
     </section>
   );
+}
+
+/** `cards` turns each row into a small block on phones: the last cell goes under the others.
+ *  "lead" puts the first cell on its own line too, and labels the cells that carry `data-label`. */
+export function Table({ children, minWidth, cards }: { children: ReactNode; minWidth?: number; cards?: boolean | "lead" }) {
+  const scroll = useScrollable("table");
+  return (
+    <div className="t-wrap" {...scroll}>
+      <table className={cards ? `t cards ${cards === "lead" ? "lead" : ""}` : "t"} style={{ minWidth }}>{children}</table>
+    </div>
+  );
+}
+
+export function Code({ children }: { children: string }) {
+  const scroll = useScrollable("code");
+  return <div className="code" {...scroll}><pre>{children}</pre></div>;
 }
 
 export function Slider({ label, value, min, max, step = 1, unit = "", onChange, format, hint }: {
   label: string; value: number; min: number; max: number; step?: number; unit?: string;
   onChange: (v: number) => void; format?: (v: number) => string; hint?: string;
 }) {
+  const shown = format ? format(value) : `${value}${unit}`;
   return (
     <label className="ctl" title={hint}>
       <span className="ctl-l">
-        {label}
-        <b>{format ? format(value) : `${value}${unit}`}</b>
+        <span>{label}</span>
+        <b>{shown}</b>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input type="range" min={min} max={max} step={step} value={value} aria-label={label} aria-valuetext={shown}
+        style={{ "--fill": `${((value - min) / (max - min)) * 100}%` } as CSSProperties} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
 }
@@ -72,16 +114,19 @@ export function Select<T extends string>({ label, value, options, onChange }: {
 export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="toggle">
-      <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" role="switch" checked={value} onChange={(e) => onChange(e.target.checked)} />
       <span className="tg" />
       {label}
     </label>
   );
 }
 
-export function Stat({ label, value, unit, tone, sub }: { label: string; value: string; unit?: string; tone?: "good" | "warn" | "bad"; sub?: string }) {
+/** `text` sets the value in a smaller size, for words rather than figures. */
+export function Stat({ label, value, unit, tone, sub, text }: {
+  label: string; value: string; unit?: string; tone?: "good" | "warn" | "bad"; sub?: string; text?: boolean;
+}) {
   return (
-    <div className={`stat ${tone ?? ""}`}>
+    <div className={`stat ${tone ?? ""} ${text ? "words" : ""}`}>
       <span className="stat-l">{label}</span>
       <span className="stat-v">
         {value}

@@ -18,7 +18,7 @@ choose only one of seven: AM, BPSK, FM, FSK2, OOK, QAM16 or QPSK.
 | **Input** | 4096 complex samples (4.1 ms at 1 MS/s), passed as two channels (I and Q) |
 | **Output** | One of 7 modulation labels, with a softmax score for each |
 | **Architecture** | 1-D residual CNN with global pooling (`IQResNet`, `src/openrf/ml/deep.py`), 552,647 parameters |
-| **Training** | Adam, learning rate 0.002, weight decay 1e-4, batch size 64, at most 20 epochs. It stops early on 15% of the training recordings, which are held out for that. |
+| **Training** | AdamW with a one-cycle schedule, peak learning rate 0.002, weight decay 1e-4, batch size 64, at most 20 epochs. It stops early on 15% of the training recordings, which are held out for that. |
 | **Augmentation** | Each training window gets a random carrier phase and a random frequency shift of up to ±0.15 cycles per sample (±150 kHz at 1 MS/s). Nothing else is synthesised. |
 | **Versions** | Five models, one per development re-split (seeds 0–4). Each checkpoint is frozen and hashed in `results.json` under `decision.checkpoints`. |
 
@@ -82,6 +82,9 @@ The Research page shows the confusion matrix and the SNR curves for every arm.
 - **Closed set.** The model always answers with one of the seven labels and has no way to reject
   an input. An unknown signal, noise alone, or two overlapping signals will still get one of
   these labels.
+- **Simple analogue signals.** Every simulated AM and FM recording carries the same two-tone
+  message, not speech or music. That makes the two classes easier than real broadcasts, and
+  probably helps explain their high recall.
 - **Simulated impairments only.** The model has never seen:
   - real multipath or fading;
   - real oscillator drift;
