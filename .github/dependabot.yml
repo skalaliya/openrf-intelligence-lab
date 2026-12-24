@@ -36,5 +36,9 @@ updates:
       # typescript-eslint release supports TS 7.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # @types/node must match the Node version CI runs (22), or the types describe
+      # APIs that are not there. Raise both together.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: deps
