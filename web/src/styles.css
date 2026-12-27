@@ -1,6 +1,6 @@
 @import "@fontsource-variable/inter/wght.css";
 
-/* Tokens. Names and dark-theme values come from the Algorythmos website; the last group is ours.
+/* Design tokens.
    Stored as RGB channels so any of them can take an alpha: rgb(var(--brand) / 0.2).
    src/theme/palette.ts holds the same values for canvas and SVG, and a test compares the two. */
 :root {

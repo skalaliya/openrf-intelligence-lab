@@ -132,7 +132,7 @@ export default function App() {
               Receive-only research platform. No transmit capability, no protocol decoding of third-party systems.
             </p>
             <p className="credit">
-              <a href="https://algorythmos.com" target="_blank" rel="noreferrer">An Algorythmos research project</a>
+              <a href="https://github.com/skalaliya" target="_blank" rel="noreferrer">Built by Sam Kalaliya</a>
               <a href="https://github.com/skalaliya/openrf-intelligence-lab" target="_blank" rel="noreferrer">Source on GitHub ↗</a>
             </p>
           </div>

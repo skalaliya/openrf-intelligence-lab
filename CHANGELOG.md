@@ -7,7 +7,7 @@ All notable changes are recorded here. The format follows
 
 ### Changed
 
-- The web lab has a new dark theme shared with [Algorythmos](https://algorythmos.com): violet and
+- The web lab has a new dark theme: violet and
   cyan on near-black, self-hosted Inter, and one typed palette (`web/src/theme/palette.ts`) that
   the stylesheet, SVG and canvas charts all follow. Tests check that the two stay in step, that
   text meets WCAG AA contrast, and that chart colours stay apart under simulated colour blindness.
